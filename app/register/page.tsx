@@ -1,0 +1,281 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+    GraduationCap,
+    User,
+    Mail,
+    Lock,
+    Building2,
+    Layers,
+    AlertCircle,
+    Loader2,
+    ArrowRight,
+} from "lucide-react";
+import { api, getErrorMessage } from "@/services/api";
+import { AuthResponse, Department } from "@/types";
+
+const FALLBACK_DEPARTMENTS: Department[] = [
+    { id: "cs", name: "Computer Science" },
+    { id: "se", name: "Software Engineering" },
+    { id: "it", name: "Information Technology (IT)" },
+    { id: "ee", name: "Electrical Engineering" },
+    { id: "me", name: "Mechanical Engineering" },
+    { id: "ce", name: "Civil Engineering" },
+];
+
+export default function RegisterPage() {
+    const router = useRouter();
+
+    const [fullName, setFullName] = useState("");
+    const [email, setEmail] = useState("");
+    const [password, setPassword] = useState("");
+    const [university, setUniversity] = useState("");
+    const [departmentId, setDepartmentId] = useState("");
+
+    const [departments, setDepartments] =
+        useState<Department[]>(FALLBACK_DEPARTMENTS);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState("");
+
+    useEffect(() => {
+        let isMounted = true;
+        const fetchDepartments = async () => {
+            try {
+                const res = await api.get<Department[]>("/departments");
+                if (isMounted && Array.isArray(res.data) && res.data.length > 0) {
+                    setDepartments(res.data);
+                }
+            } catch {
+                // Keep fallback departments until backend /departments endpoint is live
+            }
+        };
+        fetchDepartments();
+        return () => {
+            isMounted = false;
+        };
+    }, []);
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setError("");
+
+        if (password.length < 6) {
+            setError("Password must be at least 6 characters long.");
+            return;
+        }
+
+        setLoading(true);
+        try {
+            const payload = {
+                fullName: fullName.trim(),
+                email: email.trim().toLowerCase(),
+                password,
+                university: university.trim(),
+                ...(departmentId ? { departmentId } : {}),
+            };
+
+            const res = await api.post<AuthResponse>("/auth/register", payload);
+            const { token, user } = res.data;
+
+            localStorage.setItem("exitprep_token", token);
+            localStorage.setItem("exitprep_user", JSON.stringify(user));
+
+            if (user.role === "admin") {
+                router.push("/admin");
+            } else {
+                router.push("/dashboard");
+            }
+        } catch (err) {
+            setError(
+                getErrorMessage(err, "Registration failed. Please check your details.")
+            );
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    return (
+        <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
+            <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
+                <Link href="/" className="inline-flex items-center gap-2.5">
+                    <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm">
+                        <GraduationCap className="w-6 h-6" />
+                    </div>
+                    <span className="text-2xl font-bold tracking-tight text-slate-900">
+                        Exit<span className="text-blue-600">Prep</span>
+                    </span>
+                </Link>
+
+                <h1 className="mt-6 text-2xl sm:text-3xl font-extrabold text-slate-900">
+                    Create your student account
+                </h1>
+                <p className="mt-2 text-sm text-slate-600">
+                    Start organizing your exit exam materials, mock quizzes, and past
+                    exams.
+                </p>
+            </div>
+
+            <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
+                <div className="bg-white py-8 px-6 shadow-sm border border-slate-200 rounded-2xl sm:px-8">
+                    {error && (
+                        <div className="mb-5 p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-start gap-2.5">
+                            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+                            <span>{error}</span>
+                        </div>
+                    )}
+
+                    <form onSubmit={handleSubmit} className="space-y-4">
+                        {/* Full Name */}
+                        <div>
+                            <label
+                                htmlFor="fullName"
+                                className="block text-sm font-medium text-slate-700 mb-1"
+                            >
+                                Full Name <span className="text-red-500">*</span>
+                            </label>
+                            <div className="relative">
+                                <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                                <input
+                                    id="fullName"
+                                    type="text"
+                                    required
+                                    value={fullName}
+                                    onChange={(e) => setFullName(e.target.value)}
+                                    placeholder="e.g. Dawud Temam"
+                                    className="w-full pl-10 pr-3.5 py-2.5 text-sm text-slate-900 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                />
+                            </div>
+                        </div>
+
+                        {/* Email */}
+                        <div>
+                            <label
+                                htmlFor="email"
+                                className="block text-sm font-medium text-slate-700 mb-1"
+                            >
+                                Email Address <span className="text-red-500">*</span>
+                            </label>
+                            <div className="relative">
+                                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                                <input
+                                    id="email"
+                                    type="email"
+                                    required
+                                    value={email}
+                                    onChange={(e) => setEmail(e.target.value)}
+                                    placeholder="you@university.edu.et"
+                                    className="w-full pl-10 pr-3.5 py-2.5 text-sm text-slate-900 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                />
+                            </div>
+                        </div>
+
+                        {/* Password */}
+                        <div>
+                            <label
+                                htmlFor="password"
+                                className="block text-sm font-medium text-slate-700 mb-1"
+                            >
+                                Password <span className="text-red-500">*</span>
+                            </label>
+                            <div className="relative">
+                                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                                <input
+                                    id="password"
+                                    type="password"
+                                    required
+                                    minLength={6}
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
+                                    placeholder="At least 6 characters"
+                                    className="w-full pl-10 pr-3.5 py-2.5 text-sm text-slate-900 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                />
+                            </div>
+                        </div>
+
+                        {/* University */}
+                        <div>
+                            <label
+                                htmlFor="university"
+                                className="block text-sm font-medium text-slate-700 mb-1"
+                            >
+                                University <span className="text-red-500">*</span>
+                            </label>
+                            <div className="relative">
+                                <Building2 className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                                <input
+                                    id="university"
+                                    type="text"
+                                    required
+                                    value={university}
+                                    onChange={(e) => setUniversity(e.target.value)}
+                                    placeholder="e.g. Jimma University"
+                                    className="w-full pl-10 pr-3.5 py-2.5 text-sm text-slate-900 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                />
+                            </div>
+                        </div>
+
+                        {/* Department (Optional) */}
+                        <div>
+                            <label
+                                htmlFor="department"
+                                className="block text-sm font-medium text-slate-700 mb-1"
+                            >
+                                Department{" "}
+                                <span className="text-xs font-normal text-slate-400">
+                                    (Optional — can also pick later)
+                                </span>
+                            </label>
+                            <div className="relative">
+                                <Layers className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                                <select
+                                    id="department"
+                                    value={departmentId}
+                                    onChange={(e) => setDepartmentId(e.target.value)}
+                                    className="w-full pl-10 pr-3.5 py-2.5 text-sm text-slate-900 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                >
+                                    <option value="">Select department (optional)</option>
+                                    {departments.map((dept) => (
+                                        <option key={dept.id} value={dept.id}>
+                                            {dept.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                        </div>
+
+                        <button
+                            type="submit"
+                            disabled={loading}
+                            className="w-full mt-2 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-semibold text-sm shadow-sm transition-colors cursor-pointer"
+                        >
+                            {loading ? (
+                                <>
+                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                    Creating account...
+                                </>
+                            ) : (
+                                <>
+                                    Create Account
+                                    <ArrowRight className="w-4 h-4" />
+                                </>
+                            )}
+                        </button>
+                    </form>
+
+                    <p className="mt-6 text-center text-sm text-slate-600">
+                        Already have an account?{" "}
+                        <Link
+                            href="/login"
+                            className="font-semibold text-blue-600 hover:text-blue-700"
+                        >
+                            Login here
+                        </Link>
+                    </p>
+                </div>
+            </div>
+        </div>
+    );
+}

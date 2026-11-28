@@ -1,0 +1,896 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+    ShieldCheck,
+    Layers,
+    BookOpen,
+    FileText,
+    FileCheck2,
+    Users,
+    Plus,
+    Trash2,
+    Edit3,
+    LogOut,
+    CheckCircle2,
+    XCircle,
+} from "lucide-react";
+import ProtectedRoute from "@/components/ProtectedRoute";
+import { api, getErrorMessage } from "@/services/api";
+import { Course, Department, Material, Question, User } from "@/types";
+
+type AdminTab = "departments" | "courses" | "materials" | "exams" | "users";
+
+const INITIAL_DEPARTMENTS: Department[] = [
+    { id: "cs", name: "Computer Science", code: "CS", description: "Computing & Systems" },
+    { id: "se", name: "Software Engineering", code: "SE", description: "Software Systems & QA" },
+    { id: "it", name: "Information Technology", code: "IT", description: "Networks & Cloud" },
+];
+
+const INITIAL_COURSES: Course[] = [
+    { id: "c1", departmentId: "cs", code: "COSC3021", title: "Database Management Systems" },
+    { id: "c2", departmentId: "se", code: "SENG3012", title: "Software Architecture & Design" },
+];
+
+const INITIAL_MATERIALS: Material[] = [
+    {
+        id: "m1",
+        courseId: "c1",
+        title: "Relational Model & SQL Notes",
+        fileUrl: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+        uploadedAt: "2026-10-12",
+    },
+];
+
+const INITIAL_QUESTIONS: Question[] = [
+    {
+        id: "q1",
+        courseId: "c1",
+        examYear: 2025,
+        sourceType: "previous_exam",
+        prompt: "Which normal form removes transitive dependencies?",
+        options: {
+            A: "1NF",
+            B: "2NF",
+            C: "3NF",
+            D: "Unnormalized",
+        },
+        correctOption: "C",
+        explanation: "3NF eliminates transitive dependencies on non-key attributes.",
+    },
+];
+
+const INITIAL_USERS: User[] = [
+    {
+        id: "u1",
+        fullName: "Dawud Temam",
+        email: "dawud@example.com",
+        university: "Jimma University",
+        departmentId: "cs",
+        role: "student",
+        isActive: true,
+    },
+    {
+        id: "u2",
+        fullName: "Hanna Bekele",
+        email: "hanna@example.com",
+        university: "Addis Ababa University",
+        departmentId: "se",
+        role: "student",
+        isActive: false,
+    },
+];
+
+export default function AdminDashboardPage() {
+    const router = useRouter();
+
+    const [adminUser, setAdminUser] = useState<User | null>(null);
+    const [activeTab, setActiveTab] = useState<AdminTab>("departments");
+    const [statusMsg, setStatusMsg] = useState<string>("");
+
+    const [departments, setDepartments] = useState<Department[]>(INITIAL_DEPARTMENTS);
+    const [courses, setCourses] = useState<Course[]>(INITIAL_COURSES);
+    const [materials, setMaterials] = useState<Material[]>(INITIAL_MATERIALS);
+    const [questions, setQuestions] = useState<Question[]>(INITIAL_QUESTIONS);
+    const [users, setUsers] = useState<User[]>(INITIAL_USERS);
+
+    // Department form state
+    const [editingDeptId, setEditingDeptId] = useState<string | null>(null);
+    const [deptName, setDeptName] = useState("");
+    const [deptCode, setDeptCode] = useState("");
+    const [deptDesc, setDeptDesc] = useState("");
+
+    // Course form state
+    const [editingCourseId, setEditingCourseId] = useState<string | null>(null);
+    const [courseDeptId, setCourseDeptId] = useState("cs");
+    const [courseCode, setCourseCode] = useState("");
+    const [courseTitle, setCourseTitle] = useState("");
+
+    // Material form state (upload / replace)
+    const [editingMatId, setEditingMatId] = useState<string | null>(null);
+    const [matCourseId, setMatCourseId] = useState("c1");
+    const [matTitle, setMatTitle] = useState("");
+    const [matFileUrl, setMatFileUrl] = useState("");
+
+    // Question form state
+    const [qCourseId, setQCourseId] = useState("c1");
+    const [qYear, setQYear] = useState("2025");
+    const [qPrompt, setQPrompt] = useState("");
+    const [optA, setOptA] = useState("");
+    const [optB, setOptB] = useState("");
+    const [optC, setOptC] = useState("");
+    const [optD, setOptD] = useState("");
+    const [correctOpt, setCorrectOpt] = useState<"A" | "B" | "C" | "D">("A");
+    const [explanation, setExplanation] = useState("");
+
+    useEffect(() => {
+        const rawUser = localStorage.getItem("exitprep_user");
+        if (rawUser) {
+            try {
+                setAdminUser(JSON.parse(rawUser));
+            } catch {
+                // ignore
+            }
+        }
+
+        const loadAdminData = async () => {
+            try {
+                const [deptRes, courseRes, matRes, qRes, userRes] = await Promise.all([
+                    api.get<Department[]>("/departments"),
+                    api.get<Course[]>("/courses"),
+                    api.get<Material[]>("/materials"),
+                    api.get<Question[]>("/exams/questions"),
+                    api.get<User[]>("/admin/users"),
+                ]);
+                if (Array.isArray(deptRes.data) && deptRes.data.length > 0) setDepartments(deptRes.data);
+                if (Array.isArray(courseRes.data) && courseRes.data.length > 0) setCourses(courseRes.data);
+                if (Array.isArray(matRes.data) && matRes.data.length > 0) setMaterials(matRes.data);
+                if (Array.isArray(qRes.data) && qRes.data.length > 0) setQuestions(qRes.data);
+                if (Array.isArray(userRes.data) && userRes.data.length > 0) setUsers(userRes.data);
+            } catch {
+                // Initial state remains usable when backend is offline
+            }
+        };
+
+        loadAdminData();
+    }, []);
+
+    const notify = (msg: string) => {
+        setStatusMsg(msg);
+        setTimeout(() => setStatusMsg(""), 3500);
+    };
+
+    const handleLogout = () => {
+        localStorage.removeItem("exitprep_token");
+        localStorage.removeItem("exitprep_user");
+        router.push("/login");
+    };
+
+    // --- DEPARTMENTS CRUD ---
+    const handleSaveDepartment = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!deptName.trim()) return;
+
+        try {
+            if (editingDeptId) {
+                const updatedItem: Department = {
+                    id: editingDeptId,
+                    name: deptName.trim(),
+                    code: deptCode.trim() || editingDeptId.toUpperCase(),
+                    description: deptDesc.trim(),
+                };
+                setDepartments((prev) =>
+                    prev.map((d) => (d.id === editingDeptId ? updatedItem : d))
+                );
+                await api.put(`/departments/${editingDeptId}`, updatedItem).catch(() => { });
+                notify("Department updated.");
+            } else {
+                const newItem: Department = {
+                    id: `dept-${Date.now()}`,
+                    name: deptName.trim(),
+                    code: deptCode.trim() || "DEPT",
+                    description: deptDesc.trim(),
+                };
+                setDepartments((prev) => [...prev, newItem]);
+                await api.post("/departments", newItem).catch(() => { });
+                notify("Department created.");
+            }
+            setEditingDeptId(null);
+            setDeptName("");
+            setDeptCode("");
+            setDeptDesc("");
+        } catch (err) {
+            notify(getErrorMessage(err, "Failed to save department."));
+        }
+    };
+
+    const handleDeleteDepartment = async (id: string) => {
+        setDepartments((prev) => prev.filter((d) => d.id !== id));
+        await api.delete(`/departments/${id}`).catch(() => { });
+        notify("Department deleted.");
+    };
+
+    // --- COURSES CRUD ---
+    const handleSaveCourse = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!courseTitle.trim() || !courseCode.trim()) return;
+
+        if (editingCourseId) {
+            const updated: Course = {
+                id: editingCourseId,
+                departmentId: courseDeptId,
+                code: courseCode.trim(),
+                title: courseTitle.trim(),
+            };
+            setCourses((prev) => prev.map((c) => (c.id === editingCourseId ? updated : c)));
+            await api.put(`/courses/${editingCourseId}`, updated).catch(() => { });
+            notify("Course updated.");
+        } else {
+            const created: Course = {
+                id: `course-${Date.now()}`,
+                departmentId: courseDeptId,
+                code: courseCode.trim(),
+                title: courseTitle.trim(),
+            };
+            setCourses((prev) => [...prev, created]);
+            await api.post("/courses", created).catch(() => { });
+            notify("Course created.");
+        }
+
+        setEditingCourseId(null);
+        setCourseCode("");
+        setCourseTitle("");
+    };
+
+    const handleDeleteCourse = async (id: string) => {
+        setCourses((prev) => prev.filter((c) => c.id !== id));
+        await api.delete(`/courses/${id}`).catch(() => { });
+        notify("Course deleted.");
+    };
+
+    // --- MATERIALS CRUD (Upload / Replace / Delete) ---
+    const handleSaveMaterial = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!matTitle.trim() || !matFileUrl.trim()) return;
+
+        if (editingMatId) {
+            const updated: Material = {
+                id: editingMatId,
+                courseId: matCourseId,
+                title: matTitle.trim(),
+                fileUrl: matFileUrl.trim(),
+                uploadedAt: new Date().toISOString().slice(0, 10),
+            };
+            setMaterials((prev) => prev.map((m) => (m.id === editingMatId ? updated : m)));
+            await api.put(`/materials/${editingMatId}`, updated).catch(() => { });
+            notify("Material replaced.");
+        } else {
+            const created: Material = {
+                id: `mat-${Date.now()}`,
+                courseId: matCourseId,
+                title: matTitle.trim(),
+                fileUrl: matFileUrl.trim(),
+                uploadedAt: new Date().toISOString().slice(0, 10),
+            };
+            setMaterials((prev) => [...prev, created]);
+            await api.post("/materials", created).catch(() => { });
+            notify("PDF material added.");
+        }
+
+        setEditingMatId(null);
+        setMatTitle("");
+        setMatFileUrl("");
+    };
+
+    const handleDeleteMaterial = async (id: string) => {
+        setMaterials((prev) => prev.filter((m) => m.id !== id));
+        await api.delete(`/materials/${id}`).catch(() => { });
+        notify("Material deleted.");
+    };
+
+    // --- EXAM QUESTIONS AUTHORING ---
+    const handleAddQuestion = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!qPrompt.trim() || !optA.trim() || !optB.trim() || !optC.trim() || !optD.trim()) {
+            return;
+        }
+
+        const newQ: Question = {
+            id: `q-${Date.now()}`,
+            courseId: qCourseId,
+            examYear: Number(qYear) || 2025,
+            sourceType: "previous_exam",
+            prompt: qPrompt.trim(),
+            options: {
+                A: optA.trim(),
+                B: optB.trim(),
+                C: optC.trim(),
+                D: optD.trim(),
+            },
+            correctOption: correctOpt,
+            explanation: explanation.trim() || "Review core course concepts for this item.",
+        };
+
+        setQuestions((prev) => [newQ, ...prev]);
+        await api.post("/exams/questions", newQ).catch(() => { });
+        setQPrompt("");
+        setOptA("");
+        setOptB("");
+        setOptC("");
+        setOptD("");
+        setExplanation("");
+        notify("Exam question authored.");
+    };
+
+    const handleDeleteQuestion = async (id: string) => {
+        setQuestions((prev) => prev.filter((q) => q.id !== id));
+        await api.delete(`/exams/questions/${id}`).catch(() => { });
+        notify("Question removed.");
+    };
+
+    // --- USERS ACTIVATION / DEACTIVATION ---
+    const handleToggleUserActive = async (targetUser: User) => {
+        const nextActive = !targetUser.isActive;
+        setUsers((prev) =>
+            prev.map((u) => (u.id === targetUser.id ? { ...u, isActive: nextActive } : u))
+        );
+        await api
+            .patch(`/admin/users/${targetUser.id}`, { isActive: nextActive })
+            .catch(() => { });
+        notify(
+            `${targetUser.fullName} ${nextActive ? "activated" : "deactivated"}.`
+        );
+    };
+
+    const tabs: { id: AdminTab; label: string; icon: React.ElementType; count: number }[] = [
+        { id: "departments", label: "Departments", icon: Layers, count: departments.length },
+        { id: "courses", label: "Courses", icon: BookOpen, count: courses.length },
+        { id: "materials", label: "PDF Materials", icon: FileText, count: materials.length },
+        { id: "exams", label: "Exam Questions", icon: FileCheck2, count: questions.length },
+        { id: "users", label: "Users", icon: Users, count: users.length },
+    ];
+
+    return (
+        <ProtectedRoute allowedRoles={["admin"]}>
+            <div className="min-h-screen bg-slate-50 text-slate-900">
+                {/* Admin Header */}
+                <header className="sticky top-0 z-20 bg-slate-900 text-white border-b border-slate-800">
+                    <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+                        <div className="flex items-center gap-2.5">
+                            <div className="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center">
+                                <ShieldCheck className="w-5 h-5 text-white" />
+                            </div>
+                            <div>
+                                <span className="font-bold tracking-tight text-base">
+                                    Exit<span className="text-blue-400">Prep</span> Admin
+                                </span>
+                                <p className="text-[11px] text-slate-400 leading-none">
+                                    {adminUser?.fullName || "Administrator"}
+                                </p>
+                            </div>
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={handleLogout}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-red-600 text-slate-200 hover:text-white transition-colors cursor-pointer"
+                        >
+                            <LogOut className="w-4 h-4" />
+                            Logout
+                        </button>
+                    </div>
+                </header>
+
+                <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+                    {/* Status Banner */}
+                    {statusMsg && (
+                        <div className="p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-sm font-medium flex items-center gap-2">
+                            <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0" />
+                            <span>{statusMsg}</span>
+                        </div>
+                    )}
+
+                    {/* Navigation Tabs */}
+                    <div className="flex flex-wrap gap-2">
+                        {tabs.map((tab) => {
+                            const Icon = tab.icon;
+                            const isActive = activeTab === tab.id;
+                            return (
+                                <button
+                                    key={tab.id}
+                                    type="button"
+                                    onClick={() => setActiveTab(tab.id)}
+                                    className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold border transition-all cursor-pointer ${isActive
+                                            ? "bg-blue-600 border-blue-600 text-white shadow-xs"
+                                            : "bg-white border-slate-200 text-slate-700 hover:border-blue-300"
+                                        }`}
+                                >
+                                    <Icon className="w-4 h-4" />
+                                    {tab.label}
+                                    <span
+                                        className={`px-2 py-0.5 rounded-full text-xs ${isActive ? "bg-blue-500 text-white" : "bg-slate-100 text-slate-600"
+                                            }`}
+                                    >
+                                        {tab.count}
+                                    </span>
+                                </button>
+                            );
+                        })}
+                    </div>
+
+                    {/* 1. DEPARTMENTS TAB */}
+                    {activeTab === "departments" && (
+                        <div className="grid lg:grid-cols-12 gap-6">
+                            <form
+                                onSubmit={handleSaveDepartment}
+                                className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-6 space-y-4 h-fit"
+                            >
+                                <h2 className="text-lg font-bold text-slate-900">
+                                    {editingDeptId ? "Edit Department" : "Add Department"}
+                                </h2>
+                                <input
+                                    type="text"
+                                    required
+                                    placeholder="Department Name (e.g. Computer Science)"
+                                    value={deptName}
+                                    onChange={(e) => setDeptName(e.target.value)}
+                                    className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl"
+                                />
+                                <input
+                                    type="text"
+                                    placeholder="Code (e.g. CS)"
+                                    value={deptCode}
+                                    onChange={(e) => setDeptCode(e.target.value)}
+                                    className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl"
+                                />
+                                <textarea
+                                    rows={2}
+                                    placeholder="Short description (optional)"
+                                    value={deptDesc}
+                                    onChange={(e) => setDeptDesc(e.target.value)}
+                                    className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl"
+                                />
+                                <div className="flex gap-2">
+                                    <button
+                                        type="submit"
+                                        className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold cursor-pointer"
+                                    >
+                                        <Plus className="w-4 h-4" />
+                                        {editingDeptId ? "Update" : "Create"}
+                                    </button>
+                                    {editingDeptId && (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setEditingDeptId(null);
+                                                setDeptName("");
+                                                setDeptCode("");
+                                                setDeptDesc("");
+                                            }}
+                                            className="px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 cursor-pointer"
+                                        >
+                                            Cancel
+                                        </button>
+                                    )}
+                                </div>
+                            </form>
+
+                            <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-6 space-y-3">
+                                <h2 className="text-lg font-bold text-slate-900 mb-2">
+                                    Departments
+                                </h2>
+                                {departments.map((dept) => (
+                                    <div
+                                        key={dept.id}
+                                        className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-4"
+                                    >
+                                        <div>
+                                            <p className="font-bold text-slate-900">
+                                                {dept.name}{" "}
+                                                <span className="text-xs font-semibold text-blue-600 ml-1">
+                                                    ({dept.code || dept.id.toUpperCase()})
+                                                </span>
+                                            </p>
+                                            {dept.description && (
+                                                <p className="text-xs text-slate-500 mt-0.5">{dept.description}</p>
+                                            )}
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setEditingDeptId(dept.id);
+                                                    setDeptName(dept.name);
+                                                    setDeptCode(dept.code || "");
+                                                    setDeptDesc(dept.description || "");
+                                                }}
+                                                className="p-2 rounded-lg text-slate-600 hover:bg-slate-200 cursor-pointer"
+                                                title="Edit"
+                                            >
+                                                <Edit3 className="w-4 h-4" />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleDeleteDepartment(dept.id)}
+                                                className="p-2 rounded-lg text-red-600 hover:bg-red-50 cursor-pointer"
+                                                title="Delete"
+                                            >
+                                                <Trash2 className="w-4 h-4" />
+                                            </button>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* 2. COURSES TAB */}
+                    {activeTab === "courses" && (
+                        <div className="grid lg:grid-cols-12 gap-6">
+                            <form
+                                onSubmit={handleSaveCourse}
+                                className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-6 space-y-4 h-fit"
+                            >
+                                <h2 className="text-lg font-bold text-slate-900">
+                                    {editingCourseId ? "Edit Course" : "Add Course"}
+                                </h2>
+                                <select
+                                    value={courseDeptId}
+                                    onChange={(e) => setCourseDeptId(e.target.value)}
+                                    className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl bg-white"
+                                >
+                                    {departments.map((d) => (
+                                        <option key={d.id} value={d.id}>
+                                            {d.name}
+                                        </option>
+                                    ))}
+                                </select>
+                                <input
+                                    type="text"
+                                    required
+                                    placeholder="Course Code (e.g. COSC3021)"
+                                    value={courseCode}
+                                    onChange={(e) => setCourseCode(e.target.value)}
+                                    className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl"
+                                />
+                                <input
+                                    type="text"
+                                    required
+                                    placeholder="Course Title (e.g. Database Systems)"
+                                    value={courseTitle}
+                                    onChange={(e) => setCourseTitle(e.target.value)}
+                                    className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl"
+                                />
+                                <button
+                                    type="submit"
+                                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold cursor-pointer"
+                                >
+                                    <Plus className="w-4 h-4" />
+                                    {editingCourseId ? "Update Course" : "Add Course"}
+                                </button>
+                            </form>
+
+                            <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-6 space-y-3">
+                                <h2 className="text-lg font-bold text-slate-900 mb-2">Courses</h2>
+                                {courses.map((course) => {
+                                    const dept = departments.find((d) => d.id === course.departmentId);
+                                    return (
+                                        <div
+                                            key={course.id}
+                                            className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-4"
+                                        >
+                                            <div>
+                                                <span className="text-xs font-bold text-blue-600">
+                                                    {course.code} • {dept?.name || course.departmentId}
+                                                </span>
+                                                <p className="font-bold text-slate-900">{course.title}</p>
+                                            </div>
+                                            <div className="flex items-center gap-2">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setEditingCourseId(course.id);
+                                                        setCourseDeptId(course.departmentId);
+                                                        setCourseCode(course.code);
+                                                        setCourseTitle(course.title);
+                                                    }}
+                                                    className="p-2 rounded-lg text-slate-600 hover:bg-slate-200 cursor-pointer"
+                                                >
+                                                    <Edit3 className="w-4 h-4" />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleDeleteCourse(course.id)}
+                                                    className="p-2 rounded-lg text-red-600 hover:bg-red-50 cursor-pointer"
+                                                >
+                                                    <Trash2 className="w-4 h-4" />
+                                                </button>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* 3. MATERIALS TAB */}
+                    {activeTab === "materials" && (
+                        <div className="grid lg:grid-cols-12 gap-6">
+                            <form
+                                onSubmit={handleSaveMaterial}
+                                className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-6 space-y-4 h-fit"
+                            >
+                                <h2 className="text-lg font-bold text-slate-900">
+                                    {editingMatId ? "Replace PDF Material" : "Upload PDF Material"}
+                                </h2>
+                                <select
+                                    value={matCourseId}
+                                    onChange={(e) => setMatCourseId(e.target.value)}
+                                    className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl bg-white"
+                                >
+                                    {courses.map((c) => (
+                                        <option key={c.id} value={c.id}>
+                                            {c.code} — {c.title}
+                                        </option>
+                                    ))}
+                                </select>
+                                <input
+                                    type="text"
+                                    required
+                                    placeholder="Material Title"
+                                    value={matTitle}
+                                    onChange={(e) => setMatTitle(e.target.value)}
+                                    className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl"
+                                />
+                                <input
+                                    type="url"
+                                    required
+                                    placeholder="Cloud PDF URL (https://.../notes.pdf)"
+                                    value={matFileUrl}
+                                    onChange={(e) => setMatFileUrl(e.target.value)}
+                                    className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl"
+                                />
+                                <button
+                                    type="submit"
+                                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold cursor-pointer"
+                                >
+                                    <Plus className="w-4 h-4" />
+                                    {editingMatId ? "Replace Material" : "Save Material"}
+                                </button>
+                            </form>
+
+                            <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-6 space-y-3">
+                                <h2 className="text-lg font-bold text-slate-900 mb-2">
+                                    Uploaded PDF Materials
+                                </h2>
+                                {materials.map((mat) => (
+                                    <div
+                                        key={mat.id}
+                                        className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-4"
+                                    >
+                                        <div className="min-w-0">
+                                            <p className="font-bold text-slate-900 truncate">{mat.title}</p>
+                                            <p className="text-xs text-slate-500 truncate mt-0.5">
+                                                {mat.fileUrl} • {mat.uploadedAt}
+                                            </p>
+                                        </div>
+                                        <div className="flex items-center gap-2 shrink-0">
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setEditingMatId(mat.id);
+                                                    setMatCourseId(mat.courseId);
+                                                    setMatTitle(mat.title);
+                                                    setMatFileUrl(mat.fileUrl);
+                                                }}
+                                                className="p-2 rounded-lg text-slate-600 hover:bg-slate-200 cursor-pointer"
+                                                title="Replace"
+                                            >
+                                                <Edit3 className="w-4 h-4" />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleDeleteMaterial(mat.id)}
+                                                className="p-2 rounded-lg text-red-600 hover:bg-red-50 cursor-pointer"
+                                                title="Delete"
+                                            >
+                                                <Trash2 className="w-4 h-4" />
+                                            </button>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* 4. EXAM QUESTIONS TAB */}
+                    {activeTab === "exams" && (
+                        <div className="grid lg:grid-cols-12 gap-6">
+                            <form
+                                onSubmit={handleAddQuestion}
+                                className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-6 space-y-3 h-fit"
+                            >
+                                <h2 className="text-lg font-bold text-slate-900">
+                                    Author Previous Exit Exam Question
+                                </h2>
+                                <div className="grid grid-cols-2 gap-3">
+                                    <select
+                                        value={qCourseId}
+                                        onChange={(e) => setQCourseId(e.target.value)}
+                                        className="px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white"
+                                    >
+                                        {courses.map((c) => (
+                                            <option key={c.id} value={c.id}>
+                                                {c.code}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <input
+                                        type="number"
+                                        placeholder="Year (e.g. 2025)"
+                                        value={qYear}
+                                        onChange={(e) => setQYear(e.target.value)}
+                                        className="px-3 py-2 text-sm border border-slate-300 rounded-xl"
+                                    />
+                                </div>
+                                <textarea
+                                    rows={2}
+                                    required
+                                    placeholder="Question prompt..."
+                                    value={qPrompt}
+                                    onChange={(e) => setQPrompt(e.target.value)}
+                                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl"
+                                />
+                                <input
+                                    type="text"
+                                    required
+                                    placeholder="Option A"
+                                    value={optA}
+                                    onChange={(e) => setOptA(e.target.value)}
+                                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"
+                                />
+                                <input
+                                    type="text"
+                                    required
+                                    placeholder="Option B"
+                                    value={optB}
+                                    onChange={(e) => setOptB(e.target.value)}
+                                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"
+                                />
+                                <input
+                                    type="text"
+                                    required
+                                    placeholder="Option C"
+                                    value={optC}
+                                    onChange={(e) => setOptC(e.target.value)}
+                                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"
+                                />
+                                <input
+                                    type="text"
+                                    required
+                                    placeholder="Option D"
+                                    value={optD}
+                                    onChange={(e) => setOptD(e.target.value)}
+                                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"
+                                />
+                                <select
+                                    value={correctOpt}
+                                    onChange={(e) =>
+                                        setCorrectOpt(e.target.value as "A" | "B" | "C" | "D")
+                                    }
+                                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl bg-white"
+                                >
+                                    <option value="A">Correct Answer: Option A</option>
+                                    <option value="B">Correct Answer: Option B</option>
+                                    <option value="C">Correct Answer: Option C</option>
+                                    <option value="D">Correct Answer: Option D</option>
+                                </select>
+                                <input
+                                    type="text"
+                                    placeholder="Explanation for students..."
+                                    value={explanation}
+                                    onChange={(e) => setExplanation(e.target.value)}
+                                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl"
+                                />
+                                <button
+                                    type="submit"
+                                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold cursor-pointer"
+                                >
+                                    <Plus className="w-4 h-4" />
+                                    Save Question
+                                </button>
+                            </form>
+
+                            <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-6 space-y-3">
+                                <h2 className="text-lg font-bold text-slate-900 mb-2">
+                                    Authored Questions ({questions.length})
+                                </h2>
+                                {questions.map((item) => (
+                                    <div
+                                        key={item.id}
+                                        className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-start justify-between gap-4"
+                                    >
+                                        <div>
+                                            <span className="text-xs font-bold text-blue-600">
+                                                Year {item.examYear || "N/A"} • Answer: {item.correctOption}
+                                            </span>
+                                            <p className="font-semibold text-slate-900 mt-0.5">
+                                                {item.prompt}
+                                            </p>
+                                            <p className="text-xs text-slate-500 mt-1">
+                                                {item.explanation}
+                                            </p>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleDeleteQuestion(item.id)}
+                                            className="p-2 rounded-lg text-red-600 hover:bg-red-50 cursor-pointer shrink-0"
+                                        >
+                                            <Trash2 className="w-4 h-4" />
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* 5. USERS TAB */}
+                    {activeTab === "users" && (
+                        <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+                            <h2 className="text-lg font-bold text-slate-900">
+                                User Accounts & Status
+                            </h2>
+
+                            <div className="divide-y divide-slate-100">
+                                {users.map((u) => (
+                                    <div
+                                        key={u.id}
+                                        className="py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+                                    >
+                                        <div>
+                                            <p className="font-bold text-slate-900">
+                                                {u.fullName}{" "}
+                                                <span className="text-xs font-semibold uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-700 ml-1">
+                                                    {u.role}
+                                                </span>
+                                            </p>
+                                            <p className="text-xs text-slate-500 mt-0.5">
+                                                {u.email} • {u.university}
+                                            </p>
+                                        </div>
+
+                                        <div className="flex items-center gap-3">
+                                            {u.isActive ? (
+                                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">
+                                                    <CheckCircle2 className="w-3.5 h-3.5" />
+                                                    Active
+                                                </span>
+                                            ) : (
+                                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700">
+                                                    <XCircle className="w-3.5 h-3.5" />
+                                                    Deactivated
+                                                </span>
+                                            )}
+
+                                            <button
+                                                type="button"
+                                                onClick={() => handleToggleUserActive(u)}
+                                                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${u.isActive
+                                                        ? "border-rose-200 text-rose-700 hover:bg-rose-50"
+                                                        : "border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                                                    }`}
+                                            >
+                                                {u.isActive ? "Deactivate" : "Activate"}
+                                            </button>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                </main>
+            </div>
+        </ProtectedRoute>
+    );
+}

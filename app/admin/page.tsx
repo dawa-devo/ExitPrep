@@ -15,6 +15,9 @@ import {
     LogOut,
     CheckCircle2,
     XCircle,
+    Loader2,
+    ExternalLink,
+    Upload,
 } from "lucide-react";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { api, getErrorMessage } from "@/services/api";
@@ -112,6 +115,12 @@ export default function AdminDashboardPage() {
     const [matCourseId, setMatCourseId] = useState("c1");
     const [matTitle, setMatTitle] = useState("");
     const [matFileUrl, setMatFileUrl] = useState("");
+    const [materialSource, setMaterialSource] = useState<"file" | "url">("file");
+    const [matFile, setMatFile] = useState<File | null>(null);
+    const [filePickerKey, setFilePickerKey] = useState(0);
+    const [savingMaterial, setSavingMaterial] = useState(false);
+    const [uploadProgress, setUploadProgress] = useState(0);
+    const [materialError, setMaterialError] = useState("");
 
     // Question form state
     const [qCourseId, setQCourseId] = useState("c1");
@@ -144,8 +153,15 @@ export default function AdminDashboardPage() {
                     api.get<User[]>("/admin/users"),
                 ]);
                 if (Array.isArray(deptRes.data) && deptRes.data.length > 0) setDepartments(deptRes.data);
-                if (Array.isArray(courseRes.data) && courseRes.data.length > 0) setCourses(courseRes.data);
-                if (Array.isArray(matRes.data) && matRes.data.length > 0) setMaterials(matRes.data);
+                if (Array.isArray(courseRes.data)) {
+                    setCourses(courseRes.data);
+                    setMatCourseId((current) =>
+                        courseRes.data.some((course) => course.id === current)
+                            ? current
+                            : courseRes.data[0]?.id || ""
+                    );
+                }
+                if (Array.isArray(matRes.data)) setMaterials(matRes.data);
                 if (Array.isArray(qRes.data) && qRes.data.length > 0) setQuestions(qRes.data);
                 if (Array.isArray(userRes.data) && userRes.data.length > 0) setUsers(userRes.data);
             } catch {
@@ -250,43 +266,108 @@ export default function AdminDashboardPage() {
     };
 
     // --- MATERIALS CRUD (Upload / Replace / Delete) ---
+    const chooseMaterialFile = (file?: File) => {
+        if (!file) return;
+        if (file.type !== "application/pdf" || !file.name.toLowerCase().endsWith(".pdf")) {
+            setMatFile(null);
+            setMaterialError("Choose a PDF file.");
+            setFilePickerKey((key) => key + 1);
+            return;
+        }
+        if (file.size > 20 * 1024 * 1024) {
+            setMatFile(null);
+            setMaterialError("PDF files must be 20 MB or smaller.");
+            setFilePickerKey((key) => key + 1);
+            return;
+        }
+        setMatFile(file);
+        setMaterialError("");
+    };
+
     const handleSaveMaterial = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!matTitle.trim() || !matFileUrl.trim()) return;
-
-        if (editingMatId) {
-            const updated: Material = {
-                id: editingMatId,
-                courseId: matCourseId,
-                title: matTitle.trim(),
-                fileUrl: matFileUrl.trim(),
-                uploadedAt: new Date().toISOString().slice(0, 10),
-            };
-            setMaterials((prev) => prev.map((m) => (m.id === editingMatId ? updated : m)));
-            await api.put(`/materials/${editingMatId}`, updated).catch(() => { });
-            notify("Material replaced.");
-        } else {
-            const created: Material = {
-                id: `mat-${Date.now()}`,
-                courseId: matCourseId,
-                title: matTitle.trim(),
-                fileUrl: matFileUrl.trim(),
-                uploadedAt: new Date().toISOString().slice(0, 10),
-            };
-            setMaterials((prev) => [...prev, created]);
-            await api.post("/materials", created).catch(() => { });
-            notify("PDF material added.");
+        setMaterialError("");
+        if (!matCourseId || !matTitle.trim()) {
+            setMaterialError("Select a course and enter a material title.");
+            return;
+        }
+        if (materialSource === "file" && !matFile) {
+            setMaterialError("Choose a PDF file to upload.");
+            return;
+        }
+        if (materialSource === "url" && !matFileUrl.trim()) {
+            setMaterialError("Enter a PDF URL.");
+            return;
         }
 
+        setSavingMaterial(true);
+        setUploadProgress(0);
+        try {
+            let payload: FormData | { courseId: string; title: string; fileUrl: string };
+            if (materialSource === "file" && matFile) {
+                payload = new FormData();
+                payload.append("courseId", matCourseId);
+                payload.append("title", matTitle.trim());
+                payload.append("file", matFile);
+            } else {
+                payload = {
+                    courseId: matCourseId,
+                    title: matTitle.trim(),
+                    fileUrl: matFileUrl.trim(),
+                };
+            }
+
+            const config = {
+                onUploadProgress: (event: { loaded: number; total?: number }) => {
+                    if (event.total) {
+                        setUploadProgress(Math.round((event.loaded / event.total) * 100));
+                    }
+                },
+            };
+            const response = editingMatId
+                ? await api.put<Material>(`/materials/${editingMatId}`, payload, config)
+                : await api.post<Material>("/materials", payload, config);
+            const savedMaterial = response.data;
+            if (editingMatId) {
+                setMaterials((prev) =>
+                    prev.map((material) =>
+                        material.id === editingMatId ? savedMaterial : material
+                    )
+                );
+                notify("PDF material updated.");
+            } else {
+                setMaterials((prev) => [savedMaterial, ...prev]);
+                notify("PDF material uploaded.");
+            }
+            resetMaterialForm();
+        } catch (error) {
+            setMaterialError(getErrorMessage(error, "Failed to save PDF material."));
+        } finally {
+            setSavingMaterial(false);
+        }
+    };
+
+    const resetMaterialForm = () => {
         setEditingMatId(null);
         setMatTitle("");
         setMatFileUrl("");
+        setMatFile(null);
+        setMaterialSource("file");
+        setFilePickerKey((key) => key + 1);
+        setMaterialError("");
+        setUploadProgress(0);
     };
 
     const handleDeleteMaterial = async (id: string) => {
-        setMaterials((prev) => prev.filter((m) => m.id !== id));
-        await api.delete(`/materials/${id}`).catch(() => { });
-        notify("Material deleted.");
+        setMaterialError("");
+        try {
+            await api.delete(`/materials/${id}`);
+            setMaterials((prev) => prev.filter((material) => material.id !== id));
+            if (editingMatId === id) resetMaterialForm();
+            notify("Material deleted.");
+        } catch (error) {
+            setMaterialError(getErrorMessage(error, "Failed to delete PDF material."));
+        }
     };
 
     // --- EXAM QUESTIONS AUTHORING ---
@@ -356,7 +437,7 @@ export default function AdminDashboardPage() {
             <div className="min-h-screen bg-slate-50 text-slate-900">
                 {/* Admin Header */}
                 <header className="sticky top-0 z-20 bg-slate-900 text-white border-b border-slate-800">
-                    <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+                    <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
                         <div className="flex items-center gap-2.5">
                             <div className="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center">
                                 <ShieldCheck className="w-5 h-5 text-white" />
@@ -382,7 +463,7 @@ export default function AdminDashboardPage() {
                     </div>
                 </header>
 
-                <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+                <main className="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-5 sm:space-y-6">
                     {/* Status Banner */}
                     {statusMsg && (
                         <div className="p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-sm font-medium flex items-center gap-2">
@@ -392,7 +473,7 @@ export default function AdminDashboardPage() {
                     )}
 
                     {/* Navigation Tabs */}
-                    <div className="flex flex-wrap gap-2">
+                    <nav aria-label="Admin sections" className="flex flex-wrap gap-2">
                         {tabs.map((tab) => {
                             const Icon = tab.icon;
                             const isActive = activeTab === tab.id;
@@ -401,7 +482,7 @@ export default function AdminDashboardPage() {
                                     key={tab.id}
                                     type="button"
                                     onClick={() => setActiveTab(tab.id)}
-                                    className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold border transition-all cursor-pointer ${isActive
+                                    className={`inline-flex items-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl text-sm font-semibold border transition-all cursor-pointer ${isActive
                                             ? "bg-blue-600 border-blue-600 text-white shadow-xs"
                                             : "bg-white border-slate-200 text-slate-700 hover:border-blue-300"
                                         }`}
@@ -417,14 +498,14 @@ export default function AdminDashboardPage() {
                                 </button>
                             );
                         })}
-                    </div>
+                    </nav>
 
                     {/* 1. DEPARTMENTS TAB */}
                     {activeTab === "departments" && (
                         <div className="grid lg:grid-cols-12 gap-6">
                             <form
                                 onSubmit={handleSaveDepartment}
-                                className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-6 space-y-4 h-fit"
+                                className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 space-y-4 h-fit"
                             >
                                 <h2 className="text-lg font-bold text-slate-900">
                                     {editingDeptId ? "Edit Department" : "Add Department"}
@@ -476,7 +557,7 @@ export default function AdminDashboardPage() {
                                 </div>
                             </form>
 
-                            <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-6 space-y-3">
+                            <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 space-y-3">
                                 <h2 className="text-lg font-bold text-slate-900 mb-2">
                                     Departments
                                 </h2>
@@ -530,7 +611,7 @@ export default function AdminDashboardPage() {
                         <div className="grid lg:grid-cols-12 gap-6">
                             <form
                                 onSubmit={handleSaveCourse}
-                                className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-6 space-y-4 h-fit"
+                                className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 space-y-4 h-fit"
                             >
                                 <h2 className="text-lg font-bold text-slate-900">
                                     {editingCourseId ? "Edit Course" : "Add Course"}
@@ -571,7 +652,7 @@ export default function AdminDashboardPage() {
                                 </button>
                             </form>
 
-                            <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-6 space-y-3">
+                            <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 space-y-3">
                                 <h2 className="text-lg font-bold text-slate-900 mb-2">Courses</h2>
                                 {courses.map((course) => {
                                     const dept = departments.find((d) => d.id === course.departmentId);
@@ -619,16 +700,18 @@ export default function AdminDashboardPage() {
                         <div className="grid lg:grid-cols-12 gap-6">
                             <form
                                 onSubmit={handleSaveMaterial}
-                                className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-6 space-y-4 h-fit"
+                                className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 space-y-4 h-fit"
                             >
                                 <h2 className="text-lg font-bold text-slate-900">
                                     {editingMatId ? "Replace PDF Material" : "Upload PDF Material"}
                                 </h2>
                                 <select
+                                    required
                                     value={matCourseId}
                                     onChange={(e) => setMatCourseId(e.target.value)}
                                     className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl bg-white"
                                 >
+                                    {courses.length === 0 && <option value="">No courses available</option>}
                                     {courses.map((c) => (
                                         <option key={c.id} value={c.id}>
                                             {c.code} — {c.title}
@@ -643,37 +726,157 @@ export default function AdminDashboardPage() {
                                     onChange={(e) => setMatTitle(e.target.value)}
                                     className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl"
                                 />
-                                <input
-                                    type="url"
-                                    required
-                                    placeholder="Cloud PDF URL (https://.../notes.pdf)"
-                                    value={matFileUrl}
-                                    onChange={(e) => setMatFileUrl(e.target.value)}
-                                    className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl"
-                                />
+                                <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
+                                    <button
+                                        type="button"
+                                        aria-pressed={materialSource === "file"}
+                                        onClick={() => setMaterialSource("file")}
+                                        className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${materialSource === "file" ? "bg-white text-blue-700 shadow-sm" : "text-slate-600"}`}
+                                    >
+                                        Upload PDF
+                                    </button>
+                                    <button
+                                        type="button"
+                                        aria-pressed={materialSource === "url"}
+                                        onClick={() => setMaterialSource("url")}
+                                        className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${materialSource === "url" ? "bg-white text-blue-700 shadow-sm" : "text-slate-600"}`}
+                                    >
+                                        Use PDF URL
+                                    </button>
+                                </div>
+                                {materialSource === "file" ? (
+                                    <div
+                                        onDragOver={(event) => event.preventDefault()}
+                                        onDrop={(event) => {
+                                            event.preventDefault();
+                                            chooseMaterialFile(event.dataTransfer.files[0]);
+                                        }}
+                                        className="rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-4 sm:p-5 text-center hover:border-blue-400"
+                                    >
+                                        <label
+                                            htmlFor="materialPdf"
+                                            className="flex cursor-pointer flex-col items-center gap-2 text-sm text-slate-600"
+                                        >
+                                            <Upload className="h-6 w-6 text-blue-600" />
+                                            <span className="font-semibold text-slate-800">
+                                                {matFile ? matFile.name : "Drop a PDF here or browse"}
+                                            </span>
+                                            <span className="text-xs">PDF only · maximum 20 MB</span>
+                                            <input
+                                                key={filePickerKey}
+                                                id="materialPdf"
+                                                type="file"
+                                                accept="application/pdf,.pdf"
+                                                className="sr-only"
+                                                onChange={(event) =>
+                                                    chooseMaterialFile(event.target.files?.[0])
+                                                }
+                                            />
+                                        </label>
+                                        {matFile && (
+                                            <div className="mt-3 flex items-center justify-center gap-2 text-xs text-slate-500">
+                                                <span>{(matFile.size / (1024 * 1024)).toFixed(2)} MB</span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setMatFile(null);
+                                                        setFilePickerKey((key) => key + 1);
+                                                    }}
+                                                    className="font-semibold text-red-600 hover:text-red-700"
+                                                >
+                                                    Remove
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <input
+                                        type="url"
+                                        required
+                                        placeholder="Cloud PDF URL (https://.../notes.pdf)"
+                                        value={matFileUrl}
+                                        onChange={(event) => setMatFileUrl(event.target.value)}
+                                        className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl"
+                                    />
+                                )}
+                                {materialError && (
+                                    <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
+                                        {materialError}
+                                    </p>
+                                )}
+                                {savingMaterial && materialSource === "file" && (
+                                    <div className="space-y-1">
+                                        <div className="h-2 overflow-hidden rounded-full bg-slate-200">
+                                            <div
+                                                className="h-full bg-blue-600 transition-all"
+                                                style={{ width: `${uploadProgress}%` }}
+                                            />
+                                        </div>
+                                        <p className="text-right text-xs text-slate-500">{uploadProgress}%</p>
+                                    </div>
+                                )}
                                 <button
                                     type="submit"
-                                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold cursor-pointer"
+                                    disabled={savingMaterial || courses.length === 0}
+                                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-400 text-white text-sm font-semibold cursor-pointer"
                                 >
-                                    <Plus className="w-4 h-4" />
-                                    {editingMatId ? "Replace Material" : "Save Material"}
+                                    {savingMaterial ? (
+                                        <>
+                                            <Loader2 className="h-4 w-4 animate-spin" />
+                                            {materialSource === "file" ? `Uploading ${uploadProgress}%` : "Saving..."}
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Plus className="w-4 h-4" />
+                                            {editingMatId ? "Replace Material" : "Save Material"}
+                                        </>
+                                    )}
                                 </button>
+                                {editingMatId && (
+                                    <button
+                                        type="button"
+                                        onClick={resetMaterialForm}
+                                        disabled={savingMaterial}
+                                        className="ml-3 text-sm font-semibold text-slate-600 hover:text-slate-900"
+                                    >
+                                        Cancel
+                                    </button>
+                                )}
                             </form>
 
-                            <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-6 space-y-3">
+                            <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 space-y-3">
                                 <h2 className="text-lg font-bold text-slate-900 mb-2">
                                     Uploaded PDF Materials
                                 </h2>
                                 {materials.map((mat) => (
                                     <div
                                         key={mat.id}
-                                        className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-4"
+                                        className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                                     >
                                         <div className="min-w-0">
                                             <p className="font-bold text-slate-900 truncate">{mat.title}</p>
                                             <p className="text-xs text-slate-500 truncate mt-0.5">
                                                 {mat.fileUrl} • {mat.uploadedAt}
                                             </p>
+                                            <a
+                                                href={mat.fileUrl}
+                                                download
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700"
+                                            >
+                                                Preview / Download PDF
+                                                <ExternalLink className="h-3.5 w-3.5" />
+                                            </a>
+                                            <a
+                                                href={mat.fileName ? `${mat.fileUrl}${mat.fileUrl.includes("?") ? "&" : "?"}download=1` : mat.fileUrl}
+                                                download
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="ml-4 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900"
+                                            >
+                                                Download
+                                            </a>
                                         </div>
                                         <div className="flex items-center gap-2 shrink-0">
                                             <button
@@ -683,6 +886,9 @@ export default function AdminDashboardPage() {
                                                     setMatCourseId(mat.courseId);
                                                     setMatTitle(mat.title);
                                                     setMatFileUrl(mat.fileUrl);
+                                                    setMatFile(null);
+                                                    setMaterialSource("url");
+                                                    setMaterialError("");
                                                 }}
                                                 className="p-2 rounded-lg text-slate-600 hover:bg-slate-200 cursor-pointer"
                                                 title="Replace"
@@ -700,6 +906,11 @@ export default function AdminDashboardPage() {
                                         </div>
                                     </div>
                                 ))}
+                                {materials.length === 0 && (
+                                    <p className="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
+                                        No PDF materials uploaded yet.
+                                    </p>
+                                )}
                             </div>
                         </div>
                     )}
@@ -709,12 +920,12 @@ export default function AdminDashboardPage() {
                         <div className="grid lg:grid-cols-12 gap-6">
                             <form
                                 onSubmit={handleAddQuestion}
-                                className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-6 space-y-3 h-fit"
+                                className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 space-y-3 h-fit"
                             >
                                 <h2 className="text-lg font-bold text-slate-900">
                                     Author Previous Exit Exam Question
                                 </h2>
-                                <div className="grid grid-cols-2 gap-3">
+                                <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-3">
                                     <select
                                         value={qCourseId}
                                         onChange={(e) => setQCourseId(e.target.value)}
@@ -802,7 +1013,7 @@ export default function AdminDashboardPage() {
                                 </button>
                             </form>
 
-                            <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-6 space-y-3">
+                            <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 space-y-3">
                                 <h2 className="text-lg font-bold text-slate-900 mb-2">
                                     Authored Questions ({questions.length})
                                 </h2>
@@ -837,7 +1048,7 @@ export default function AdminDashboardPage() {
 
                     {/* 5. USERS TAB */}
                     {activeTab === "users" && (
-                        <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+                        <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 space-y-4">
                             <h2 className="text-lg font-bold text-slate-900">
                                 User Accounts & Status
                             </h2>

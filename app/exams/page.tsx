@@ -182,7 +182,7 @@ export default function ExamsPage() {
     const router = useRouter();
 
     const [user, setUser] = useState<User | null>(null);
-    const [selectedDeptId, setSelectedDeptId] = useState<string>("cs");
+    const [selectedDeptId, setSelectedDeptId] = useState<string>("");
     const [courses, setCourses] = useState<Course[]>(FALLBACK_COURSES);
     const [exams, setExams] = useState<ExamArchiveItem[]>(FALLBACK_EXAMS);
 
@@ -196,18 +196,15 @@ export default function ExamsPage() {
 
     useEffect(() => {
         const rawUser = localStorage.getItem("exitprep_user");
-        const savedDept = localStorage.getItem("exitprep_selected_dept");
 
         if (rawUser) {
             try {
                 const parsed: User = JSON.parse(rawUser);
                 setUser(parsed);
-                setSelectedDeptId(savedDept || parsed.departmentId || "cs");
+                setSelectedDeptId(parsed.departmentId || "");
             } catch {
-                setSelectedDeptId(savedDept || "cs");
+                setSelectedDeptId("");
             }
-        } else if (savedDept) {
-            setSelectedDeptId(savedDept);
         }
 
         const fetchExams = async () => {
@@ -216,10 +213,10 @@ export default function ExamsPage() {
                     api.get<Course[]>("/courses"),
                     api.get<ExamArchiveItem[]>("/exams"),
                 ]);
-                if (Array.isArray(courseRes.data) && courseRes.data.length > 0) {
+                if (Array.isArray(courseRes.data)) {
                     setCourses(courseRes.data);
                 }
-                if (Array.isArray(examRes.data) && examRes.data.length > 0) {
+                if (Array.isArray(examRes.data)) {
                     setExams(examRes.data);
                 }
             } catch {
@@ -231,9 +228,22 @@ export default function ExamsPage() {
     }, []);
 
     const departmentExams = useMemo(() => {
-        const byDept = exams.filter((e) => e.departmentId === selectedDeptId);
-        return byDept.length > 0 ? byDept : exams;
-    }, [exams, selectedDeptId]);
+        if (!selectedDeptId) return [];
+        const departmentCourseIds = new Set(
+            courses
+                .filter((course) => course.departmentId === selectedDeptId)
+                .map((course) => course.id)
+        );
+        return exams
+            .filter((exam) => exam.departmentId === selectedDeptId)
+            .map((exam) => ({
+                ...exam,
+                questions: exam.questions.filter((question) =>
+                    departmentCourseIds.has(question.courseId)
+                ),
+            }))
+            .filter((exam) => exam.questions.length > 0);
+    }, [courses, exams, selectedDeptId]);
 
     const availableYears = useMemo(() => {
         const years = Array.from(new Set(departmentExams.map((e) => e.year)));
@@ -346,15 +356,15 @@ export default function ExamsPage() {
             <div className="min-h-screen bg-slate-50 text-slate-900">
                 <StudentNavbar user={user} />
 
-                <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+                <main className="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-5 sm:space-y-6">
                     {/* Header & Mode / Year Controls */}
-                    <section className="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                    <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                         <div>
                             <div className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-700 uppercase tracking-wider">
                                 <FileCheck2 className="w-4 h-4" />
                                 Previous Exit Exams & Quiz Engine
                             </div>
-                            <h1 className="text-2xl font-extrabold text-slate-900 mt-1">
+                            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">
                                 Archived Exit Exams by Year
                             </h1>
                             <p className="text-sm text-slate-600 mt-0.5">
@@ -363,13 +373,13 @@ export default function ExamsPage() {
                             </p>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-3">
+                        <div className="flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
                             {/* Mode Toggle */}
-                            <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+                            <div className="inline-flex w-full rounded-xl bg-slate-100 p-1 border border-slate-200 sm:w-auto">
                                 <button
                                     type="button"
                                     onClick={() => setMode("practice")}
-                                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${mode === "practice"
+                                    className={`inline-flex flex-1 items-center justify-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer sm:flex-none ${mode === "practice"
                                             ? "bg-white text-blue-700 shadow-xs"
                                             : "text-slate-600 hover:text-slate-900"
                                         }`}
@@ -380,7 +390,7 @@ export default function ExamsPage() {
                                 <button
                                     type="button"
                                     onClick={() => setMode("exam")}
-                                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${mode === "exam"
+                                    className={`inline-flex flex-1 items-center justify-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer sm:flex-none ${mode === "exam"
                                             ? "bg-white text-emerald-700 shadow-xs"
                                             : "text-slate-600 hover:text-slate-900"
                                         }`}
@@ -391,7 +401,7 @@ export default function ExamsPage() {
                             </div>
 
                             {/* Year Filter */}
-                            <div className="flex items-center gap-2">
+                            <div className="flex min-h-11 items-center gap-2">
                                 <Calendar className="w-4 h-4 text-slate-400" />
                                 <select
                                     aria-label="Filter exams by year"
@@ -412,7 +422,7 @@ export default function ExamsPage() {
 
                     {/* Active Interactive Exam Engine */}
                     {activeExam ? (
-                        <section className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+                        <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 lg:p-8 shadow-sm space-y-5 sm:space-y-6">
                             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
                                 <div>
                                     <span className="text-xs font-bold uppercase tracking-wider text-blue-600">
@@ -424,7 +434,7 @@ export default function ExamsPage() {
                                     </h2>
                                 </div>
 
-                                <div className="flex items-center gap-3">
+                                <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-3">
                                     {mode === "exam" && !submitted && (
                                         <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 font-mono text-sm font-bold">
                                             <Timer className="w-4 h-4 text-amber-700" />
@@ -460,7 +470,7 @@ export default function ExamsPage() {
                                     return (
                                         <div
                                             key={q.id}
-                                            className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4"
+                                            className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4"
                                         >
                                             <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
                                                 <span className="font-semibold text-blue-600">
@@ -560,10 +570,10 @@ export default function ExamsPage() {
                             {filteredExams.map((exam) => (
                                 <div
                                     key={exam.id}
-                                    className="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col justify-between gap-5 shadow-xs hover:border-blue-300 transition-all"
+                                    className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 flex flex-col justify-between gap-5 shadow-xs hover:border-blue-300 transition-all"
                                 >
                                     <div className="space-y-2.5">
-                                        <div className="flex items-center justify-between">
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
                                             <span className="px-2.5 py-0.5 rounded-md text-xs font-bold bg-blue-50 text-blue-700">
                                                 Year {exam.year}
                                             </span>

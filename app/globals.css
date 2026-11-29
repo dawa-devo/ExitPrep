@@ -23,4 +23,71 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+  min-width: 320px;
+  min-height: 100%;
+  overflow-x: clip;
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+html {
+  min-height: 100%;
+  overflow-x: clip;
+}
+
+main,
+section,
+article,
+form,
+aside {
+  min-width: 0;
+  max-width: 100%;
+}
+
+img,
+iframe,
+video {
+  max-width: 100%;
+}
+
+header.sticky {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.touch-scroll-x {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.touch-scroll-x::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  button,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),
+  select,
+  a.inline-flex {
+    min-height: 44px;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  textarea {
+    min-height: 88px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 480px) {
+  .pdf-reader-frame {
+    height: 60vh;
+    min-height: 220px;
+  }
 }

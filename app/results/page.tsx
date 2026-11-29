@@ -16,7 +16,7 @@ import {
 import ProtectedRoute from "@/components/ProtectedRoute";
 import StudentNavbar from "@/components/StudentNavbar";
 import { api } from "@/services/api";
-import { ExamAttempt, User } from "@/types";
+import { Course, ExamAttempt, User } from "@/types";
 
 interface StoredAttempt extends ExamAttempt {
     title?: string;
@@ -48,11 +48,13 @@ export default function ResultsPage() {
 
     useEffect(() => {
         const rawUser = localStorage.getItem("exitprep_user");
+        let currentUser: User | null = null;
         if (rawUser) {
             try {
-                setUser(JSON.parse(rawUser));
+                currentUser = JSON.parse(rawUser);
+                setUser(currentUser);
             } catch {
-                // ignore invalid json
+                currentUser = null;
             }
         }
 
@@ -66,33 +68,48 @@ export default function ResultsPage() {
             }
         }
 
-        const rawLast = localStorage.getItem("exitprep_last_result");
-        if (rawLast) {
+        const fetchDepartmentAttempts = async () => {
             try {
-                setLatestAttempt(JSON.parse(rawLast));
-            } catch {
-                setLatestAttempt(localHistory[0] || null);
-            }
-        } else if (localHistory.length > 0) {
-            setLatestAttempt(localHistory[0]);
-        }
+                const [courseRes, attemptRes] = await Promise.all([
+                    api.get<Course[]>("/courses"),
+                    api.get<StoredAttempt[]>("/attempts/me"),
+                ]);
+                const courseIds = new Set(
+                    (courseRes.data || [])
+                        .filter((course) => course.departmentId === currentUser?.departmentId)
+                        .map((course) => course.id)
+                );
+                const belongsToDepartment = (attempt: StoredAttempt) =>
+                    courseIds.has(attempt.courseId);
+                const localAttempts = localHistory.filter(belongsToDepartment);
+                const backendAttempts = (attemptRes.data || []).filter(belongsToDepartment);
+                const visibleAttempts =
+                    backendAttempts.length > 0 ? backendAttempts : localAttempts;
 
-        setAttempts(localHistory);
+                setAttempts(visibleAttempts);
 
-        // Fetch backend attempts if available
-        const fetchBackendAttempts = async () => {
-            try {
-                const res = await api.get<StoredAttempt[]>("/attempts/me");
-                if (Array.isArray(res.data) && res.data.length > 0) {
-                    setAttempts(res.data);
-                    setLatestAttempt((prev) => prev || res.data[0]);
+                let localLatest: StoredAttempt | null = null;
+                const rawLast = localStorage.getItem("exitprep_last_result");
+                if (rawLast) {
+                    try {
+                        const parsedLatest: StoredAttempt = JSON.parse(rawLast);
+                        if (belongsToDepartment(parsedLatest)) {
+                            localLatest = parsedLatest;
+                        }
+                    } catch {
+                        localLatest = localAttempts[0] || null;
+                    }
                 }
+                setLatestAttempt(
+                    backendAttempts[0] || localLatest || visibleAttempts[0] || null
+                );
             } catch {
-                // Keep local history when backend endpoint is offline
+                setAttempts([]);
+                setLatestAttempt(null);
             }
         };
 
-        fetchBackendAttempts();
+        fetchDepartmentAttempts();
     }, []);
 
     const summary = useMemo(() => {
@@ -137,10 +154,10 @@ export default function ResultsPage() {
             <div className="min-h-screen bg-slate-50 text-slate-900">
                 <StudentNavbar user={user} />
 
-                <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+                <main className="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-6 sm:space-y-8">
                     {/* Header */}
-                    <section className="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-                        <div>
+                    <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                        <div className="min-w-0">
                             <div className="inline-flex items-center gap-2 text-xs font-semibold text-blue-600 uppercase tracking-wider">
                                 <BarChart3 className="w-4 h-4" />
                                 Results & Performance Summary
@@ -174,8 +191,8 @@ export default function ResultsPage() {
 
                     {/* Latest Result Banner */}
                     {latestAttempt && (
-                        <section className="bg-white rounded-2xl border border-blue-200 bg-gradient-to-r from-blue-50/70 to-white p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                            <div className="space-y-1">
+                        <section className="bg-white rounded-2xl border border-blue-200 bg-gradient-to-r from-blue-50/70 to-white p-4 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                            <div className="min-w-0 space-y-1">
                                 <span className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 uppercase tracking-wider">
                                     <Award className="w-4 h-4" />
                                     Most Recent Attempt
@@ -192,7 +209,7 @@ export default function ResultsPage() {
                                 </p>
                             </div>
 
-                            <div className="flex items-center gap-4">
+                            <div className="flex items-center gap-3 sm:gap-4">
                                 <div className="text-right">
                                     <p className="text-2xl font-extrabold text-slate-900">
                                         {latestAttempt.score} / {latestAttempt.totalQuestions}
@@ -213,8 +230,8 @@ export default function ResultsPage() {
                     )}
 
                     {/* Summary KPI Cards */}
-                    <section className="grid sm:grid-cols-3 gap-5">
-                        <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-2">
+                    <section className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+                        <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 space-y-2">
                             <div className="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase">
                                 <span>Average Score</span>
                                 <TrendingUp className="w-4 h-4 text-blue-600" />
@@ -229,7 +246,7 @@ export default function ResultsPage() {
                             </span>
                         </div>
 
-                        <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-2">
+                        <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 space-y-2">
                             <div className="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase">
                                 <span>Completed Sessions</span>
                                 <CheckCircle2 className="w-4 h-4 text-emerald-600" />
@@ -242,7 +259,7 @@ export default function ResultsPage() {
                             </p>
                         </div>
 
-                        <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-2">
+                        <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 space-y-2">
                             <div className="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase">
                                 <span>Correct Answers</span>
                                 <Award className="w-4 h-4 text-amber-600" />
@@ -261,8 +278,8 @@ export default function ResultsPage() {
                     </section>
 
                     {/* Attempts History Table / List */}
-                    <section className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
-                        <div className="flex items-center justify-between gap-4">
+                    <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
                             <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
                                 <Clock className="w-5 h-5 text-slate-500" />
                                 Attempt History
@@ -289,17 +306,17 @@ export default function ResultsPage() {
                                     Generate AI practice questions from a PDF material or start a
                                     previous exit exam to see your score and readiness summary.
                                 </p>
-                                <div className="pt-1 flex items-center justify-center gap-3">
+                                <div className="pt-1 flex flex-col min-[400px]:flex-row items-stretch min-[400px]:items-center justify-center gap-3">
                                     <Link
                                         href="/materials"
-                                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold"
+                                        className="inline-flex w-full min-[400px]:w-auto items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-xs font-semibold text-white"
                                     >
                                         Go to Materials
                                         <ArrowRight className="w-3.5 h-3.5" />
                                     </Link>
                                     <Link
                                         href="/exams"
-                                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold"
+                                        className="inline-flex w-full min-[400px]:w-auto items-center justify-center gap-1.5 px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold"
                                     >
                                         Go to Exit Exams
                                     </Link>
@@ -318,7 +335,7 @@ export default function ResultsPage() {
                                             key={attempt.id}
                                             className="py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
                                         >
-                                            <div>
+                                            <div className="min-w-0">
                                                 <div className="flex items-center gap-2">
                                                     <span
                                                         className={`px-2 py-0.5 rounded text-[11px] font-bold uppercase ${attempt.mode === "exam"
@@ -332,7 +349,7 @@ export default function ResultsPage() {
                                                         {new Date(attempt.completedAt).toLocaleDateString()}
                                                     </span>
                                                 </div>
-                                                <p className="text-sm font-bold text-slate-900 mt-1">
+                                                <p className="break-words text-sm font-bold text-slate-900 mt-1">
                                                     {attempt.title || "Assessment Attempt"}
                                                 </p>
                                             </div>

@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import axios from "axios";
 import {
-  GraduationCap,
   Mail,
   Lock,
   AlertCircle,
@@ -77,13 +76,15 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-        <Link href="/" className="inline-flex items-center gap-2.5">
-          <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm">
-            <GraduationCap className="w-6 h-6" />
-          </div>
-          <span className="text-2xl font-bold tracking-tight text-slate-900">
-            Exit<span className="text-blue-600">Prep</span>
-          </span>
+        <Link
+          href="/"
+          className="inline-flex max-w-full items-center rounded-lg bg-neutral-950 px-2.5 py-1.5 shadow-sm"
+        >
+          <img
+            src="/logo.png"
+            alt="ExitPrep Logo"
+            className="h-auto w-32 max-w-full object-contain sm:w-40"
+          />
         </Link>
 
         <h1 className="mt-6 text-2xl sm:text-3xl font-extrabold text-slate-900">
@@ -95,7 +96,7 @@ export default function LoginPage() {
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-white py-8 px-6 shadow-sm border border-slate-200 rounded-2xl sm:px-8">
+        <div className="bg-white p-5 sm:py-8 sm:px-8 shadow-sm border border-slate-200 rounded-2xl">
           {error && (
             <div
               className={`mb-5 p-3.5 rounded-xl border text-sm flex items-start gap-2.5 ${

@@ -11,10 +11,11 @@ import {
     Clock,
     GraduationCap,
     Sparkles,
+    BarChart3,
 } from "lucide-react";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import StudentNavbar from "@/components/StudentNavbar";
-import { api } from "@/services/api";
+import { api, getErrorMessage } from "@/services/api";
 import { Course, Department, User } from "@/types";
 
 const DEFAULT_DEPARTMENTS: Department[] = [
@@ -83,23 +84,21 @@ export default function StudentDashboardPage() {
     const [courses, setCourses] = useState<Course[]>(FALLBACK_COURSES);
     const [selectedDeptId, setSelectedDeptId] = useState<string>("");
     const [savingDept, setSavingDept] = useState(false);
+    const [departmentError, setDepartmentError] = useState("");
     const [recentItems, setRecentItems] = useState<RecentItem[]>([]);
 
     useEffect(() => {
         const rawUser = localStorage.getItem("exitprep_user");
-        const savedDept = localStorage.getItem("exitprep_selected_dept");
         const rawRecent = localStorage.getItem("exitprep_recent_items");
 
         if (rawUser) {
             try {
                 const parsedUser: User = JSON.parse(rawUser);
                 setUser(parsedUser);
-                setSelectedDeptId(savedDept || parsedUser.departmentId || "");
+                setSelectedDeptId(parsedUser.departmentId || "");
             } catch {
                 // ignore invalid json
             }
-        } else if (savedDept) {
-            setSelectedDeptId(savedDept);
         }
 
         if (rawRecent) {
@@ -120,7 +119,7 @@ export default function StudentDashboardPage() {
                 if (Array.isArray(deptRes.data) && deptRes.data.length > 0) {
                     setDepartments(deptRes.data);
                 }
-                if (Array.isArray(courseRes.data) && courseRes.data.length > 0) {
+                if (Array.isArray(courseRes.data)) {
                     setCourses(courseRes.data);
                 }
             } catch {
@@ -132,20 +131,24 @@ export default function StudentDashboardPage() {
     }, []);
 
     const handleSelectDepartment = async (deptId: string) => {
-        setSelectedDeptId(deptId);
-        localStorage.setItem("exitprep_selected_dept", deptId);
-
-        if (user) {
-            const updatedUser: User = { ...user, departmentId: deptId };
-            setUser(updatedUser);
-            localStorage.setItem("exitprep_user", JSON.stringify(updatedUser));
-        }
+        if (!user || user.departmentId || savingDept) return;
 
         setSavingDept(true);
+        setDepartmentError("");
         try {
-            await api.patch("/users/me/department", { departmentId: deptId });
-        } catch {
-            // Local selection persists even if backend endpoint isn't connected yet
+            const response = await api.patch<{ token: string; user: User }>(
+                "/users/me/department",
+                { departmentId: deptId }
+            );
+            setUser(response.data.user);
+            setSelectedDeptId(response.data.user.departmentId);
+            localStorage.setItem("exitprep_token", response.data.token);
+            localStorage.setItem("exitprep_user", JSON.stringify(response.data.user));
+            localStorage.removeItem("exitprep_selected_dept");
+        } catch (error) {
+            setDepartmentError(
+                getErrorMessage(error, "Unable to save your department. Please try again.")
+            );
         } finally {
             setSavingDept(false);
         }
@@ -166,9 +169,9 @@ export default function StudentDashboardPage() {
             <div className="min-h-screen bg-slate-50 text-slate-900">
                 <StudentNavbar user={user} />
 
-                <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+                <main className="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-6 sm:space-y-8">
                     {/* Welcome Banner */}
-                    <section className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+                    <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 lg:p-8 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4 sm:gap-6">
                         <div className="space-y-2">
                             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold">
                                 <GraduationCap className="w-4 h-4" />
@@ -178,28 +181,49 @@ export default function StudentDashboardPage() {
                                 Welcome back{user?.fullName ? `, ${user.fullName}` : ""}!
                             </h1>
                             <p className="text-sm sm:text-base text-slate-600 max-w-2xl">
-                                {selectedDepartment
-                                    ? `You are currently preparing under ${selectedDepartment.name}. Study materials with AI practice or attempt previous exit exams.`
+                                {user?.departmentId
+                                    ? `You are currently preparing under ${selectedDepartment?.name || "your assigned department"}. Study materials with AI practice or attempt previous exit exams.`
                                     : "Start by selecting your department below to filter your exit exam courses and materials."}
                             </p>
                         </div>
 
-                        {selectedDepartment && (
-                            <div className="px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 shrink-0">
+                        {selectedDeptId && (
+                            <div className="max-w-full px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 shrink">
                                 <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
                                     Active Department
                                 </p>
                                 <p className="text-base font-bold mt-0.5 flex items-center gap-2">
                                     <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                                    {selectedDepartment.name}
+                                    {selectedDepartment?.name || "Your Department"}
                                 </p>
                             </div>
                         )}
                     </section>
 
-                    {/* Step 4: Department Selection */}
+                    {user?.departmentId && (
+                        <section className="grid sm:grid-cols-2 gap-4">
+                            <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                                    Courses in your department
+                                </p>
+                                <p className="mt-1 text-2xl font-extrabold text-slate-900">
+                                    {filteredCourses.length}
+                                </p>
+                            </div>
+                            <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                                    Recently accessed
+                                </p>
+                                <p className="mt-1 text-2xl font-extrabold text-slate-900">
+                                    {recentItems.length}
+                                </p>
+                            </div>
+                        </section>
+                    )}
+
+                    {user && !user.departmentId && (
                     <section className="space-y-4">
-                        <div className="flex items-center justify-between">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                             <div>
                                 <h2 className="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
                                     <Layers className="w-5 h-5 text-blue-600" />
@@ -217,6 +241,12 @@ export default function StudentDashboardPage() {
                             )}
                         </div>
 
+                        {departmentError && (
+                            <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                                {departmentError}
+                            </p>
+                        )}
+
                         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
                             {departments.map((dept) => {
                                 const isSelected = dept.id === selectedDeptId;
@@ -225,6 +255,7 @@ export default function StudentDashboardPage() {
                                         key={dept.id}
                                         type="button"
                                         onClick={() => handleSelectDepartment(dept.id)}
+                                        disabled={savingDept}
                                         className={`text-left p-5 rounded-2xl border transition-all cursor-pointer ${isSelected
                                                 ? "bg-blue-50/70 border-blue-600 ring-2 ring-blue-600/20 shadow-sm"
                                                 : "bg-white border-slate-200 hover:border-blue-300 hover:shadow-sm"
@@ -255,23 +286,22 @@ export default function StudentDashboardPage() {
                             })}
                         </div>
                     </section>
+                    )}
 
                     {/* Step 5: Choose Learning Mode (Shortcuts to Materials & Exit Exams) */}
                     <section className="space-y-4">
                         <h2 className="text-lg sm:text-xl font-bold text-slate-900">
-                            Choose Learning Mode
+                            Your Department Resources
                         </h2>
 
-                        <div className="grid md:grid-cols-2 gap-6">
+                        <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
                             {/* Branch 1: Materials + AI Practice */}
-                            <div className="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col justify-between gap-6 hover:border-blue-300 transition-colors">
+                            <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 flex flex-col justify-between gap-5 sm:gap-6 hover:border-blue-300 transition-colors">
                                 <div className="space-y-3">
                                     <div className="w-11 h-11 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center">
                                         <BookOpen className="w-6 h-6" />
                                     </div>
-                                    <h3 className="text-lg font-bold text-slate-900">
-                                        Study Materials & AI Practice
-                                    </h3>
+                                    <h3 className="text-lg font-bold text-slate-900">Study Materials</h3>
                                     <p className="text-sm text-slate-600 leading-relaxed">
                                         Browse courses in your department, read uploaded PDF notes
                                         in the built-in viewer, and generate AI mock questions from
@@ -284,13 +314,13 @@ export default function StudentDashboardPage() {
                                     className="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors"
                                 >
                                     <Sparkles className="w-4 h-4" />
-                                    Open Materials
+                                    Study Materials
                                     <ArrowRight className="w-4 h-4" />
                                 </Link>
                             </div>
 
                             {/* Branch 2: Previous Exit Exams */}
-                            <div className="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col justify-between gap-6 hover:border-emerald-300 transition-colors">
+                            <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 flex flex-col justify-between gap-5 sm:gap-6 hover:border-emerald-300 transition-colors">
                                 <div className="space-y-3">
                                     <div className="w-11 h-11 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center">
                                         <FileCheck2 className="w-6 h-6" />
@@ -309,7 +339,26 @@ export default function StudentDashboardPage() {
                                     href="/exams"
                                     className="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition-colors"
                                 >
-                                    Start Exit Exam
+                                    Take Previous Exit Exam
+                                    <ArrowRight className="w-4 h-4" />
+                                </Link>
+                            </div>
+
+                            <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 flex flex-col justify-between gap-5 sm:gap-6 hover:border-blue-300 transition-colors">
+                                <div className="space-y-3">
+                                    <div className="w-11 h-11 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center">
+                                        <BarChart3 className="w-6 h-6" />
+                                    </div>
+                                    <h3 className="text-lg font-bold text-slate-900">View Results</h3>
+                                    <p className="text-sm text-slate-600 leading-relaxed">
+                                        Review your practice and exit exam scores and track your readiness.
+                                    </p>
+                                </div>
+                                <Link
+                                    href="/results"
+                                    className="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-sm font-semibold transition-colors"
+                                >
+                                    View Results
                                     <ArrowRight className="w-4 h-4" />
                                 </Link>
                             </div>
@@ -319,8 +368,8 @@ export default function StudentDashboardPage() {
                     {/* Filtered Courses Preview + Recently Accessed */}
                     <div className="grid lg:grid-cols-12 gap-6">
                         {/* Filtered Courses */}
-                        <section className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
-                            <div className="flex items-center justify-between">
+                        <section className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 space-y-4">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
                                 <h2 className="text-base sm:text-lg font-bold text-slate-900">
                                     {selectedDepartment
                                         ? `${selectedDepartment.name} Courses`
@@ -346,13 +395,13 @@ export default function StudentDashboardPage() {
                                     {filteredCourses.map((course) => (
                                         <div
                                             key={course.id}
-                                            className="py-3 flex items-center justify-between gap-4"
+                                            className="py-3 flex items-center justify-between gap-2 sm:gap-4"
                                         >
-                                            <div>
+                                            <div className="min-w-0">
                                                 <span className="text-xs font-semibold text-blue-600">
                                                     {course.code}
                                                 </span>
-                                                <p className="text-sm font-semibold text-slate-900">
+                                                <p className="text-sm font-semibold text-slate-900 break-words">
                                                     {course.title}
                                                 </p>
                                             </div>
@@ -370,7 +419,7 @@ export default function StudentDashboardPage() {
                         </section>
 
                         {/* Recently Accessed Items */}
-                        <section className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+                        <section className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 space-y-4">
                             <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
                                 <Clock className="w-4 h-4 text-slate-500" />
                                 Recently Accessed
@@ -394,7 +443,7 @@ export default function StudentDashboardPage() {
                                                 href={item.href}
                                                 className="block p-3 rounded-xl bg-slate-50 hover:bg-blue-50/60 border border-slate-200/80 transition-colors"
                                             >
-                                                <div className="flex items-center justify-between">
+                                                <div className="flex flex-wrap items-center justify-between gap-2">
                                                     <span className="text-xs font-semibold text-blue-600">
                                                         {item.type}
                                                     </span>

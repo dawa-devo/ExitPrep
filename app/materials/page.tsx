@@ -1,7 +1,6 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
     BookOpen,
@@ -136,18 +135,15 @@ function MaterialsContent() {
 
     useEffect(() => {
         const rawUser = localStorage.getItem("exitprep_user");
-        const savedDept = localStorage.getItem("exitprep_selected_dept");
 
         if (rawUser) {
             try {
                 const parsed: User = JSON.parse(rawUser);
                 setUser(parsed);
-                setSelectedDeptId(savedDept || parsed.departmentId || "cs");
+                setSelectedDeptId(parsed.departmentId || "");
             } catch {
-                setSelectedDeptId(savedDept || "cs");
+                setSelectedDeptId("");
             }
-        } else {
-            setSelectedDeptId(savedDept || "cs");
         }
 
         const fetchData = async () => {
@@ -156,10 +152,10 @@ function MaterialsContent() {
                     api.get<Course[]>("/courses"),
                     api.get<Material[]>("/materials"),
                 ]);
-                if (Array.isArray(courseRes.data) && courseRes.data.length > 0) {
+                if (Array.isArray(courseRes.data)) {
                     setCourses(courseRes.data);
                 }
-                if (Array.isArray(matRes.data) && matRes.data.length > 0) {
+                if (Array.isArray(matRes.data)) {
                     setMaterials(matRes.data);
                 }
             } catch {
@@ -187,10 +183,14 @@ function MaterialsContent() {
         }
     }, [departmentCourses, selectedCourseId]);
 
-    const courseMaterials = useMemo(
-        () => materials.filter((m) => m.courseId === selectedCourseId),
-        [materials, selectedCourseId]
-    );
+    const courseMaterials = useMemo(() => {
+        const departmentCourseIds = new Set(departmentCourses.map((course) => course.id));
+        return materials.filter(
+            (material) =>
+                departmentCourseIds.has(material.courseId) &&
+                material.courseId === selectedCourseId
+        );
+    }, [departmentCourses, materials, selectedCourseId]);
 
     // Automatically select the first material when course changes
     useEffect(() => {
@@ -310,15 +310,15 @@ function MaterialsContent() {
         <div className="min-h-screen bg-slate-50 text-slate-900">
             <StudentNavbar user={user} />
 
-            <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+            <main className="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-5 sm:space-y-6">
                 {/* Header & Course Filter */}
-                <div className="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                     <div>
                         <div className="inline-flex items-center gap-2 text-xs font-semibold text-blue-600 uppercase tracking-wider">
                             <BookOpen className="w-4 h-4" />
                             Study Materials & AI Practice
                         </div>
-                        <h1 className="text-2xl font-extrabold text-slate-900 mt-1">
+                        <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">
                             PDF Reader & AI Mock Questions
                         </h1>
                         <p className="text-sm text-slate-600 mt-0.5">
@@ -328,7 +328,7 @@ function MaterialsContent() {
                     </div>
 
                     <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                        <div>
+                        <div className="w-full min-w-0 sm:w-auto">
                             <label htmlFor="courseSelect" className="sr-only">
                                 Select Course
                             </label>
@@ -350,13 +350,10 @@ function MaterialsContent() {
                             </select>
                         </div>
 
-                        <Link
-                            href="/dashboard"
-                            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700"
-                        >
+                        <div className="inline-flex max-w-full items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl border border-emerald-200 bg-emerald-50 text-center text-xs font-semibold text-emerald-800">
                             <Layers className="w-4 h-4" />
-                            Change Dept
-                        </Link>
+                            {selectedDeptId ? "Locked to your department" : "Choose a department on your dashboard"}
+                        </div>
                     </div>
                 </div>
 
@@ -369,7 +366,7 @@ function MaterialsContent() {
                         </h2>
 
                         {courseMaterials.length === 0 ? (
-                            <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-6 text-center space-y-2">
+                            <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-4 sm:p-6 text-center space-y-2">
                                 <FileText className="w-8 h-8 text-slate-400 mx-auto" />
                                 <p className="text-sm font-semibold text-slate-700">
                                     No PDF materials uploaded yet
@@ -419,7 +416,7 @@ function MaterialsContent() {
                     </aside>
 
                     {/* Right Column: PDF Viewer + Generate AI Questions CTA */}
-                    <section className="lg:col-span-8 space-y-4">
+                    <section className="lg:col-span-8 min-w-0 space-y-4">
                         {selectedMaterial ? (
                             <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
                                 {/* PDF Toolbar */}
@@ -442,6 +439,19 @@ function MaterialsContent() {
                                         >
                                             Open PDF
                                             <ExternalLink className="w-3.5 h-3.5" />
+                                        </a>
+                                        <a
+                                            href={
+                                                selectedMaterial.fileName
+                                                    ? `${selectedMaterial.fileUrl}${selectedMaterial.fileUrl.includes("?") ? "&" : "?"}download=1`
+                                                    : selectedMaterial.fileUrl
+                                            }
+                                            download
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700"
+                                        >
+                                            Download PDF
                                         </a>
 
                                         <button
@@ -466,7 +476,7 @@ function MaterialsContent() {
                                 </div>
 
                                 {/* Embedded PDF Reader */}
-                                <div className="w-full h-[460px] bg-slate-100">
+                                <div className="pdf-reader-frame w-full h-[60vh] min-h-[280px] max-h-[460px] bg-slate-100">
                                     <iframe
                                         src={selectedMaterial.fileUrl}
                                         title={selectedMaterial.title}
@@ -484,7 +494,7 @@ function MaterialsContent() {
 
                 {/* AI-Generated Mock Questions Section */}
                 {aiQuestions.length > 0 && (
-                    <section className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+                    <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 lg:p-8 shadow-sm space-y-5 sm:space-y-6">
                         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-100 pb-4">
                             <div>
                                 <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600">

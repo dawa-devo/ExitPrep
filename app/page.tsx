@@ -46,22 +46,20 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
       {/* Navbar */}
-      <header className="sticky top-0 z-20 bg-white/90 backdrop-blur border-b border-slate-200">
+      <header className="sticky top-0 z-20 bg-black border-b border-white/10">
         <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
           <Link href="/" className="flex shrink-0 items-center">
-            <span className="rounded-md bg-neutral-950 px-2 py-1 shadow-sm">
-              <img
-                src="/logo.png"
-                alt="ExitPrep Logo"
-                className="h-auto w-[72px] object-contain sm:w-[78px]"
-              />
-            </span>
+            <img
+              src="/logo.png"
+              alt="ExitPrep Logo"
+              className="h-8 w-auto object-contain sm:h-10"
+            />
           </Link>
 
           <nav className="flex shrink-0 items-center gap-1 sm:gap-3">
             <Link
               href="/login"
-              className="inline-flex min-h-11 items-center justify-center px-2.5 sm:px-4 py-2 text-sm font-medium text-slate-700 hover:text-blue-600 transition-colors"
+              className="inline-flex min-h-11 items-center justify-center px-2.5 sm:px-4 py-2 text-sm font-medium text-white/85 hover:text-white transition-colors"
             >
               Login
             </Link>

@@ -97,19 +97,20 @@ export default function RegisterPage() {
     };
 
     return (
-        <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
+        <div className="min-h-screen bg-slate-50 flex flex-col">
+            <header className="w-full bg-black border-b border-white/10">
+                <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center">
+                    <Link href="/" className="inline-flex items-center">
+                        <img
+                            src="/logo.png"
+                            alt="ExitPrep Logo"
+                            className="h-8 w-auto object-contain sm:h-10"
+                        />
+                    </Link>
+                </div>
+            </header>
+            <main className="w-full flex-1 flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
             <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-                <Link
-                    href="/"
-                    className="inline-flex max-w-full items-center rounded-lg bg-neutral-950 px-2.5 py-1.5 shadow-sm"
-                >
-                    <img
-                        src="/logo.png"
-                        alt="ExitPrep Logo"
-                        className="h-auto w-32 max-w-full object-contain sm:w-40"
-                    />
-                </Link>
-
                 <h1 className="mt-6 text-2xl sm:text-3xl font-extrabold text-slate-900">
                     Create your student account
                 </h1>
@@ -270,13 +271,14 @@ export default function RegisterPage() {
                         Already have an account?{" "}
                         <Link
                             href="/login"
-                            className="font-semibold text-blue-600 hover:text-blue-700"
+                            className="inline-flex min-h-11 items-center font-semibold text-blue-600 hover:text-blue-700"
                         >
                             Login here
                         </Link>
                     </p>
                 </div>
             </div>
+            </main>
         </div>
     );
 }

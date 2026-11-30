@@ -18,6 +18,8 @@ import {
     Loader2,
     ExternalLink,
     Upload,
+    Menu,
+    X,
 } from "lucide-react";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { api, getErrorMessage } from "@/services/api";
@@ -90,7 +92,19 @@ export default function AdminDashboardPage() {
 
     const [adminUser, setAdminUser] = useState<User | null>(null);
     const [activeTab, setActiveTab] = useState<AdminTab>("departments");
+    const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const [statusMsg, setStatusMsg] = useState<string>("");
+
+    useEffect(() => {
+        if (!isMobileMenuOpen) return;
+
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === "Escape") setIsMobileMenuOpen(false);
+        };
+
+        window.addEventListener("keydown", handleKeyDown);
+        return () => window.removeEventListener("keydown", handleKeyDown);
+    }, [isMobileMenuOpen]);
 
     const [departments, setDepartments] = useState<Department[]>(INITIAL_DEPARTMENTS);
     const [courses, setCourses] = useState<Course[]>(INITIAL_COURSES);
@@ -454,6 +468,21 @@ export default function AdminDashboardPage() {
 
                         <button
                             type="button"
+                            onClick={() => setIsMobileMenuOpen((open) => !open)}
+                            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-200 hover:bg-slate-800 md:hidden"
+                            aria-label={isMobileMenuOpen ? "Close admin menu" : "Open admin menu"}
+                            aria-expanded={isMobileMenuOpen}
+                            aria-controls="admin-mobile-navigation"
+                        >
+                            {isMobileMenuOpen ? (
+                                <X className="w-5 h-5" />
+                            ) : (
+                                <Menu className="w-5 h-5" />
+                            )}
+                        </button>
+
+                        <button
+                            type="button"
                             onClick={handleLogout}
                             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-red-600 text-slate-200 hover:text-white transition-colors cursor-pointer"
                         >
@@ -461,6 +490,41 @@ export default function AdminDashboardPage() {
                             Logout
                         </button>
                     </div>
+                    <nav
+                        id="admin-mobile-navigation"
+                        aria-label="Admin sections"
+                        hidden={!isMobileMenuOpen}
+                        className="md:hidden border-t border-slate-700 bg-slate-800 px-3 py-3"
+                    >
+                        <div className="mx-auto flex max-w-6xl flex-col gap-2">
+                            {tabs.map((tab) => {
+                                const Icon = tab.icon;
+                                const isActive = activeTab === tab.id;
+                                return (
+                                    <button
+                                        key={tab.id}
+                                        type="button"
+                                        onClick={() => {
+                                            setActiveTab(tab.id);
+                                            setIsMobileMenuOpen(false);
+                                        }}
+                                        aria-pressed={isActive}
+                                        className={`inline-flex min-h-11 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-semibold ${
+                                            isActive
+                                                ? "bg-blue-600 text-white"
+                                                : "text-slate-200 hover:bg-slate-700"
+                                        }`}
+                                    >
+                                        <Icon className="w-4 h-4 shrink-0" />
+                                        <span className="min-w-0 flex-1">{tab.label}</span>
+                                        <span className="rounded-full bg-slate-700 px-2 py-0.5 text-xs">
+                                            {tab.count}
+                                        </span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </nav>
                 </header>
 
                 <main className="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-5 sm:space-y-6">
@@ -473,7 +537,7 @@ export default function AdminDashboardPage() {
                     )}
 
                     {/* Navigation Tabs */}
-                    <nav aria-label="Admin sections" className="flex flex-wrap gap-2">
+                    <nav aria-label="Admin sections" className="hidden md:flex flex-wrap gap-2">
                         {tabs.map((tab) => {
                             const Icon = tab.icon;
                             const isActive = activeTab === tab.id;

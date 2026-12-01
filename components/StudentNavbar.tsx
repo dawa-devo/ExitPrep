@@ -48,7 +48,7 @@ export default function StudentNavbar({ user }: StudentNavbarProps) {
     };
 
     return (
-        <header className="sticky top-0 z-20 bg-black border-b border-white/10">
+        <header className="brand-band sticky top-0 z-20 bg-black border-b border-white/10">
             <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
                 {/* Brand */}
                 <Link href="/dashboard" className="flex shrink-0 items-center">
@@ -69,7 +69,7 @@ export default function StudentNavbar({ user }: StudentNavbarProps) {
                                 key={item.href}
                                 href={item.href}
                                 className={`inline-flex items-center gap-1.5 px-2.5 lg:px-3.5 py-2 rounded-lg text-xs lg:text-sm font-medium whitespace-nowrap transition-colors ${active
-                                        ? "bg-white/15 text-white"
+                                        ? "bg-charcoal text-white"
                                         : "text-white/75 hover:bg-white/10 hover:text-white"
                                     }`}
                             >
@@ -133,7 +133,7 @@ export default function StudentNavbar({ user }: StudentNavbarProps) {
                                 onClick={() => setIsMobileMenuOpen(false)}
                                 className={`flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium ${
                                     active
-                                        ? "bg-white/15 text-white"
+                                        ? "bg-charcoal text-white"
                                         : "text-white/75 hover:bg-white/10 hover:text-white"
                                 }`}
                             >

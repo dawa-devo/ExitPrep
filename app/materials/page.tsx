@@ -307,7 +307,7 @@ function MaterialsContent() {
     };
 
     return (
-        <div className="min-h-screen bg-slate-50 text-slate-900">
+        <div className="min-h-screen bg-white text-slate-900">
             <StudentNavbar user={user} />
 
             <main className="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-5 sm:space-y-6">
@@ -622,7 +622,7 @@ export default function MaterialsPage() {
         <ProtectedRoute allowedRoles={["student"]}>
             <Suspense
                 fallback={
-                    <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+                    <div className="min-h-screen bg-white flex items-center justify-center">
                         <Loader2 className="w-7 h-7 animate-spin text-blue-600" />
                     </div>
                 }

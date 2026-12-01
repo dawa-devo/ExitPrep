@@ -151,7 +151,7 @@ export default function ResultsPage() {
 
     return (
         <ProtectedRoute allowedRoles={["student"]}>
-            <div className="min-h-screen bg-slate-50 text-slate-900">
+            <div className="min-h-screen bg-white text-slate-900">
                 <StudentNavbar user={user} />
 
                 <main className="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-6 sm:space-y-8">
@@ -181,7 +181,7 @@ export default function ResultsPage() {
                             </Link>
                             <Link
                                 href="/exams"
-                                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors"
+                                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-charcoal hover:bg-charcoal/90 text-white text-xs font-semibold transition-colors"
                             >
                                 <FileCheck2 className="w-4 h-4" />
                                 Attempt Exit Exam

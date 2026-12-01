@@ -44,9 +44,9 @@ export default function LandingPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
+    <div className="min-h-screen bg-white text-slate-900 flex flex-col">
       {/* Navbar */}
-      <header className="sticky top-0 z-20 bg-black border-b border-white/10">
+      <header className="brand-band sticky top-0 z-20 bg-black border-b border-white/10">
         <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
           <Link href="/" className="flex shrink-0 items-center">
             <img
@@ -210,7 +210,7 @@ export default function LandingPage() {
       </main>
 
       {/* Footer */}
-      <footer className="bg-slate-900 text-slate-400 py-6 text-sm">
+      <footer className="bg-black text-slate-400 py-6 text-sm">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
           <p className="font-medium text-slate-300">
             ExitPrep — University Exit Exam Preparation Platform

@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-    ShieldCheck,
     Layers,
     BookOpen,
     FileText,
@@ -448,18 +447,18 @@ export default function AdminDashboardPage() {
 
     return (
         <ProtectedRoute allowedRoles={["admin"]}>
-            <div className="min-h-screen bg-slate-50 text-slate-900">
+            <div className="min-h-screen bg-white text-slate-900">
                 {/* Admin Header */}
-                <header className="sticky top-0 z-20 bg-slate-900 text-white border-b border-slate-800">
+                <header className="brand-band sticky top-0 z-20 bg-black text-white border-b border-slate-800">
                     <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
                         <div className="flex items-center gap-2.5">
-                            <div className="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center">
-                                <ShieldCheck className="w-5 h-5 text-white" />
-                            </div>
+                            <img
+                                src="/logo.png"
+                                alt="ExitPrep Logo"
+                                className="h-10 w-auto object-contain"
+                            />
                             <div>
-                                <span className="font-bold tracking-tight text-base">
-                                    Exit<span className="text-blue-400">Prep</span> Admin
-                                </span>
+                                <span className="font-bold tracking-tight text-base">Admin</span>
                                 <p className="text-[11px] text-slate-400 leading-none">
                                     {adminUser?.fullName || "Administrator"}
                                 </p>
@@ -469,7 +468,7 @@ export default function AdminDashboardPage() {
                         <button
                             type="button"
                             onClick={() => setIsMobileMenuOpen((open) => !open)}
-                            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-200 hover:bg-slate-800 md:hidden"
+                            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-200 hover:bg-charcoal md:hidden"
                             aria-label={isMobileMenuOpen ? "Close admin menu" : "Open admin menu"}
                             aria-expanded={isMobileMenuOpen}
                             aria-controls="admin-mobile-navigation"
@@ -484,7 +483,7 @@ export default function AdminDashboardPage() {
                         <button
                             type="button"
                             onClick={handleLogout}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-red-600 text-slate-200 hover:text-white transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-charcoal hover:bg-red-600 text-white transition-colors cursor-pointer"
                         >
                             <LogOut className="w-4 h-4" />
                             Logout
@@ -494,7 +493,7 @@ export default function AdminDashboardPage() {
                         id="admin-mobile-navigation"
                         aria-label="Admin sections"
                         hidden={!isMobileMenuOpen}
-                        className="md:hidden border-t border-slate-700 bg-slate-800 px-3 py-3"
+                        className="md:hidden border-t border-slate-700 bg-charcoal px-3 py-3"
                     >
                         <div className="mx-auto flex max-w-6xl flex-col gap-2">
                             {tabs.map((tab) => {
@@ -511,7 +510,7 @@ export default function AdminDashboardPage() {
                                         aria-pressed={isActive}
                                         className={`inline-flex min-h-11 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-semibold ${
                                             isActive
-                                                ? "bg-blue-600 text-white"
+                                                ? "bg-charcoal text-white"
                                                 : "text-slate-200 hover:bg-slate-700"
                                         }`}
                                     >
@@ -547,7 +546,7 @@ export default function AdminDashboardPage() {
                                     type="button"
                                     onClick={() => setActiveTab(tab.id)}
                                     className={`inline-flex items-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl text-sm font-semibold border transition-all cursor-pointer ${isActive
-                                            ? "bg-blue-600 border-blue-600 text-white shadow-xs"
+                                            ? "bg-charcoal border-charcoal text-white shadow-xs"
                                             : "bg-white border-slate-200 text-slate-700 hover:border-blue-300"
                                         }`}
                                 >

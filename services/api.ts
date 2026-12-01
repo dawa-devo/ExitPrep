@@ -3,6 +3,13 @@ import axios, { AxiosError } from "axios";
 const API_BASE_URL =
     process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
+const isPublicRoute = (pathname: string) =>
+    pathname === "/" ||
+    pathname === "/login" ||
+    pathname.startsWith("/login/") ||
+    pathname === "/register" ||
+    pathname.startsWith("/register/");
+
 export const api = axios.create({
     baseURL: API_BASE_URL,
 });
@@ -29,7 +36,9 @@ api.interceptors.response.use(
             if (!isAuthRoute) {
                 localStorage.removeItem("exitprep_token");
                 localStorage.removeItem("exitprep_user");
-                window.location.href = "/login";
+                if (!isPublicRoute(window.location.pathname)) {
+                    window.location.href = "/login";
+                }
             }
         }
         return Promise.reject(error);

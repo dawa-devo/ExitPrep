@@ -183,7 +183,11 @@ export default function LoginPage() {
             Don&apos;t have an account?{" "}
             <Link
               href="/register"
-              className="inline-flex min-h-11 items-center font-semibold text-blue-600 hover:text-blue-700"
+              onClick={(event) => {
+                event.preventDefault();
+                window.location.assign("/register");
+              }}
+              className="inline-flex min-h-11 cursor-pointer items-center px-2 -mx-2 font-semibold text-blue-600 hover:text-blue-700 hover:underline"
             >
               Create an account
             </Link>

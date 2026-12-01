@@ -353,7 +353,7 @@ export default function ExamsPage() {
 
     return (
         <ProtectedRoute allowedRoles={["student"]}>
-            <div className="min-h-screen bg-white text-slate-900">
+            <div className="flex-1 bg-page text-slate-100">
                 <StudentNavbar user={user} />
 
                 <main className="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-5 sm:space-y-6">
@@ -594,7 +594,7 @@ export default function ExamsPage() {
                                     <button
                                         type="button"
                                         onClick={() => startExam(exam)}
-                                        className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-charcoal hover:bg-charcoal/90 text-white text-sm font-semibold transition-colors cursor-pointer"
+                                        className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-navy-accent hover:bg-navy-accent/90 text-white text-sm font-semibold transition-colors cursor-pointer"
                                     >
                                         Start ({mode === "exam" ? "Exam Mode" : "Practice Mode"})
                                         <ArrowRight className="w-4 h-4" />

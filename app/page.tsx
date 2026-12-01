@@ -44,7 +44,7 @@ export default function LandingPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-white text-slate-900 flex flex-col">
+    <div className="flex-1 bg-page text-slate-100 flex flex-col">
       {/* Navbar */}
       <header className="brand-band sticky top-0 z-20 bg-black border-b border-white/10">
         <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
@@ -209,15 +209,6 @@ export default function LandingPage() {
         </section>
       </main>
 
-      {/* Footer */}
-      <footer className="bg-black text-slate-400 py-6 text-sm">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="font-medium text-slate-300">
-            ExitPrep — University Exit Exam Preparation Platform
-          </p>
-          <p>Built for focused exam readiness.</p>
-        </div>
-      </footer>
     </div>
   );
 }

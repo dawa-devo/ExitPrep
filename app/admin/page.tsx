@@ -447,7 +447,7 @@ export default function AdminDashboardPage() {
 
     return (
         <ProtectedRoute allowedRoles={["admin"]}>
-            <div className="min-h-screen bg-white text-slate-900">
+            <div className="flex-1 bg-page text-slate-100">
                 {/* Admin Header */}
                 <header className="brand-band sticky top-0 z-20 bg-black text-white border-b border-slate-800">
                     <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
@@ -468,7 +468,7 @@ export default function AdminDashboardPage() {
                         <button
                             type="button"
                             onClick={() => setIsMobileMenuOpen((open) => !open)}
-                            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-200 hover:bg-charcoal md:hidden"
+                            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-200 hover:bg-navy-accent md:hidden"
                             aria-label={isMobileMenuOpen ? "Close admin menu" : "Open admin menu"}
                             aria-expanded={isMobileMenuOpen}
                             aria-controls="admin-mobile-navigation"
@@ -483,7 +483,7 @@ export default function AdminDashboardPage() {
                         <button
                             type="button"
                             onClick={handleLogout}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-charcoal hover:bg-red-600 text-white transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-navy-accent hover:bg-red-600 text-white transition-colors cursor-pointer"
                         >
                             <LogOut className="w-4 h-4" />
                             Logout
@@ -493,7 +493,7 @@ export default function AdminDashboardPage() {
                         id="admin-mobile-navigation"
                         aria-label="Admin sections"
                         hidden={!isMobileMenuOpen}
-                        className="md:hidden border-t border-slate-700 bg-charcoal px-3 py-3"
+                        className="md:hidden border-t border-slate-700 bg-navy-accent px-3 py-3"
                     >
                         <div className="mx-auto flex max-w-6xl flex-col gap-2">
                             {tabs.map((tab) => {
@@ -510,7 +510,7 @@ export default function AdminDashboardPage() {
                                         aria-pressed={isActive}
                                         className={`inline-flex min-h-11 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-semibold ${
                                             isActive
-                                                ? "bg-charcoal text-white"
+                                                ? "bg-navy-accent text-white"
                                                 : "text-slate-200 hover:bg-slate-700"
                                         }`}
                                     >
@@ -546,7 +546,7 @@ export default function AdminDashboardPage() {
                                     type="button"
                                     onClick={() => setActiveTab(tab.id)}
                                     className={`inline-flex items-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl text-sm font-semibold border transition-all cursor-pointer ${isActive
-                                            ? "bg-charcoal border-charcoal text-white shadow-xs"
+                                            ? "bg-navy-accent border-navy-accent text-white shadow-xs"
                                             : "bg-white border-slate-200 text-slate-700 hover:border-blue-300"
                                         }`}
                                 >

@@ -151,7 +151,7 @@ export default function ResultsPage() {
 
     return (
         <ProtectedRoute allowedRoles={["student"]}>
-            <div className="min-h-screen bg-white text-slate-900">
+            <div className="flex-1 bg-page text-slate-100">
                 <StudentNavbar user={user} />
 
                 <main className="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-6 sm:space-y-8">
@@ -181,7 +181,7 @@ export default function ResultsPage() {
                             </Link>
                             <Link
                                 href="/exams"
-                                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-charcoal hover:bg-charcoal/90 text-white text-xs font-semibold transition-colors"
+                                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-navy-accent hover:bg-navy-accent/90 text-white text-xs font-semibold transition-colors"
                             >
                                 <FileCheck2 className="w-4 h-4" />
                                 Attempt Exit Exam
@@ -191,7 +191,7 @@ export default function ResultsPage() {
 
                     {/* Latest Result Banner */}
                     {latestAttempt && (
-                        <section className="bg-white rounded-2xl border border-blue-200 bg-gradient-to-r from-blue-50/70 to-white p-4 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                        <section className="bg-white rounded-2xl border border-blue-200 p-4 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                             <div className="min-w-0 space-y-1">
                                 <span className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 uppercase tracking-wider">
                                     <Award className="w-4 h-4" />

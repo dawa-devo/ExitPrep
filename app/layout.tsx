@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import Footer from "@/components/Footer";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -31,9 +32,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full bg-white text-slate-900 antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} h-full bg-page text-slate-100 antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-white text-slate-900">{children}</body>
+      <body className="min-h-screen flex flex-col bg-page text-slate-100">
+        {children}
+        <Footer />
+      </body>
     </html>
   );
 }

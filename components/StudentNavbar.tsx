@@ -69,7 +69,7 @@ export default function StudentNavbar({ user }: StudentNavbarProps) {
                                 key={item.href}
                                 href={item.href}
                                 className={`inline-flex items-center gap-1.5 px-2.5 lg:px-3.5 py-2 rounded-lg text-xs lg:text-sm font-medium whitespace-nowrap transition-colors ${active
-                                        ? "bg-charcoal text-white"
+                                        ? "bg-navy-accent text-white"
                                         : "text-white/75 hover:bg-white/10 hover:text-white"
                                     }`}
                             >
@@ -133,7 +133,7 @@ export default function StudentNavbar({ user }: StudentNavbarProps) {
                                 onClick={() => setIsMobileMenuOpen(false)}
                                 className={`flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium ${
                                     active
-                                        ? "bg-charcoal text-white"
+                                        ? "bg-navy-accent text-white"
                                         : "text-white/75 hover:bg-white/10 hover:text-white"
                                 }`}
                             >

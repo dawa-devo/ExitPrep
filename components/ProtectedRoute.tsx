@@ -51,7 +51,7 @@ export default function ProtectedRoute({
 
     if (!authorized) {
         return (
-            <div className="min-h-screen bg-white flex flex-col items-center justify-center gap-3 text-slate-600">
+            <div className="flex-1 bg-page flex flex-col items-center justify-center gap-3 text-slate-600">
                 <Loader2 className="w-7 h-7 animate-spin text-blue-600" />
                 <p className="text-sm font-medium">Verifying access...</p>
             </div>

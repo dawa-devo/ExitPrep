@@ -166,7 +166,7 @@ export default function StudentDashboardPage() {
 
     return (
         <ProtectedRoute allowedRoles={["student"]}>
-            <div className="min-h-screen bg-white text-slate-900">
+            <div className="flex-1 bg-page text-slate-100">
                 <StudentNavbar user={user} />
 
                 <main className="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-6 sm:space-y-8">
@@ -337,7 +337,7 @@ export default function StudentDashboardPage() {
 
                                 <Link
                                     href="/exams"
-                                    className="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-charcoal hover:bg-charcoal/90 text-white text-sm font-semibold transition-colors"
+                                    className="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-navy-accent hover:bg-navy-accent/90 text-white text-sm font-semibold transition-colors"
                                 >
                                     Take Previous Exit Exam
                                     <ArrowRight className="w-4 h-4" />

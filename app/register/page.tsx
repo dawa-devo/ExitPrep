@@ -97,7 +97,7 @@ export default function RegisterPage() {
     };
 
     return (
-        <div className="min-h-screen bg-white flex flex-col">
+        <div className="flex-1 bg-page flex flex-col">
             <header className="brand-band w-full bg-black border-b border-white/10">
                 <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center">
                     <Link href="/" className="inline-flex items-center">

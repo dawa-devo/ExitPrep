@@ -5,8 +5,6 @@ import {
   FileCheck2,
   BarChart3,
   GraduationCap,
-  ArrowRight,
-  CheckCircle2,
 } from "lucide-react";
 
 export default function LandingPage() {
@@ -37,16 +35,10 @@ export default function LandingPage() {
     },
   ];
 
-  const highlights = [
-    "Department-filtered courses (CS, SE, IT, Engineering & more)",
-    "Practice mode & exam mode converging into clear results",
-    "Focused v1 experience built for university exit exam prep",
-  ];
-
   return (
     <div className="flex-1 bg-page text-slate-100 flex flex-col">
       {/* Navbar */}
-      <header className="brand-band sticky top-0 z-20 bg-black border-b border-white/10">
+      <header className="sticky top-0 z-20 bg-black border-b border-white/10">
         <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
           <Link href="/" className="flex shrink-0 items-center">
             <img
@@ -75,9 +67,9 @@ export default function LandingPage() {
 
       {/* Hero Section */}
       <main className="flex-1">
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-14 pb-16 lg:pt-20 lg:pb-24">
-          <div className="grid lg:grid-cols-12 gap-10 items-center">
-            <div className="lg:col-span-7 space-y-6">
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-12 sm:pt-14 sm:pb-16 lg:pt-20 lg:pb-24">
+          <div className="grid lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+            <div className="lg:col-span-7 space-y-5">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-semibold">
                 <GraduationCap className="w-4 h-4" />
                 University Exit Exam Preparation Platform
@@ -94,31 +86,6 @@ export default function LandingPage() {
                 previous exit exams organized by year, and AI-generated mock
                 questions—complete with instant answer checks and explanations.
               </p>
-
-              <div className="flex flex-col min-[420px]:flex-row flex-wrap items-stretch min-[420px]:items-center gap-3 sm:gap-4 pt-2">
-                <Link
-                  href="/register"
-                  className="inline-flex justify-center items-center gap-2 px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-sm transition-colors"
-                >
-                  Get Started Free
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
-                <Link
-                  href="/login"
-                  className="inline-flex justify-center items-center gap-2 px-5 py-3 rounded-xl bg-white hover:bg-slate-100 text-slate-800 font-semibold border border-slate-300 transition-colors"
-                >
-                  Login to Account
-                </Link>
-              </div>
-
-              <ul className="pt-3 space-y-2 text-sm text-slate-600">
-                {highlights.map((item) => (
-                  <li key={item} className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
             </div>
 
             {/* Visual Loop Preview Card */}

@@ -20,26 +20,10 @@ export default function Footer() {
     <footer className="mt-auto border-t border-[#1E3A6E]/60 bg-[#000F26] text-slate-300">
       <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-3 lg:gap-10">
         <section aria-labelledby="footer-brand-title">
-          <div className="flex items-center gap-3">
-            <Link
-              href="/"
-              aria-label="ExitPrep home"
-              className="inline-flex min-h-11 items-center rounded-md bg-black px-2"
-            >
-              <img
-                src="/logo.png"
-                alt="ExitPrep Logo"
-                className="h-9 w-auto object-contain"
-              />
-            </Link>
-            <h2
-              id="footer-brand-title"
-              className="text-lg font-bold text-white"
-            >
-              ExitPrep
-            </h2>
-          </div>
-          <p className="mt-4 max-w-sm text-sm leading-6 text-slate-400">
+          <h2 id="footer-brand-title" className="text-lg font-bold text-white">
+            ExitPrep
+          </h2>
+          <p className="mt-3 max-w-sm text-sm leading-6 text-slate-400">
             Comprehensive exit exam preparation with past papers, study
             materials, and AI-powered practice.
           </p>

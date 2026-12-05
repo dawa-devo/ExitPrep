@@ -526,7 +526,7 @@ export default function AdminDashboardPage() {
                     </nav>
                 </header>
 
-                <main className="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-5 sm:space-y-6">
+                <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-8 sm:pt-8 space-y-5 sm:space-y-6">
                     {/* Status Banner */}
                     {statusMsg && (
                         <div className="p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-sm font-medium flex items-center gap-2">

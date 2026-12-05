@@ -356,7 +356,7 @@ export default function ExamsPage() {
             <div className="flex-1 bg-page text-slate-100">
                 <StudentNavbar user={user} />
 
-                <main className="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-5 sm:space-y-6">
+                <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-8 sm:pt-8 space-y-5 sm:space-y-6">
                     {/* Header & Mode / Year Controls */}
                     <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                         <div>

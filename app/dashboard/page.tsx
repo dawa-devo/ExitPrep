@@ -169,7 +169,7 @@ export default function StudentDashboardPage() {
             <div className="flex-1 bg-page text-slate-100">
                 <StudentNavbar user={user} />
 
-                <main className="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-6 sm:space-y-8">
+                <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-8 sm:pt-8 space-y-6 sm:space-y-8">
                     {/* Welcome Banner */}
                     <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 lg:p-8 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4 sm:gap-6">
                         <div className="space-y-2">

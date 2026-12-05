@@ -26,6 +26,32 @@ import { Course, Department, Material, Question, User } from "@/types";
 
 type AdminTab = "departments" | "courses" | "materials" | "exams" | "users";
 
+const normalizeDepartmentIdentifier = (value: unknown) =>
+    typeof value === "string" ? value.trim().toLowerCase() : "";
+
+function getDepartmentIdentifiers(department: Department): Set<string> {
+    return new Set(
+        [department.id, department._id, department.name]
+            .map(normalizeDepartmentIdentifier)
+            .filter(Boolean)
+    );
+}
+
+function getCourseDepartmentIdentifiers(course: Course): Set<string> {
+    const values: unknown[] = [course.departmentId, course.departmentName];
+    if (typeof course.department === "string") {
+        values.push(course.department);
+    } else if (course.department && typeof course.department === "object") {
+        values.push(
+            course.department._id,
+            course.department.id,
+            course.department.name
+        );
+    }
+
+    return new Set(values.map(normalizeDepartmentIdentifier).filter(Boolean));
+}
+
 const INITIAL_DEPARTMENTS: Department[] = [
     { id: "cs", name: "Computer Science", code: "CS", description: "Computing & Systems" },
     { id: "se", name: "Software Engineering", code: "SE", description: "Software Systems & QA" },
@@ -179,22 +205,23 @@ export default function AdminDashboardPage() {
         loadAdminData();
     }, []);
 
-    const selectedMaterialDepartment = departments.find(
-        (department) => department.id === matDepartmentId
+    const normalizedSelectedDepartmentId =
+        normalizeDepartmentIdentifier(matDepartmentId);
+    const selectedMaterialDepartment = departments.find((department) =>
+        getDepartmentIdentifiers(department).has(normalizedSelectedDepartmentId)
     );
-    const matchingMaterialCourses = matDepartmentId
+    const selectedMaterialDepartmentIdentifiers = selectedMaterialDepartment
+        ? getDepartmentIdentifiers(selectedMaterialDepartment)
+        : new Set<string>();
+    const matchingMaterialCourses = normalizedSelectedDepartmentId && selectedMaterialDepartment
         ? courses.filter((course) => {
-            const courseDepartment = course.departmentId.trim().toLowerCase();
-            return (
-                courseDepartment === matDepartmentId.trim().toLowerCase() ||
-                courseDepartment === selectedMaterialDepartment?.name.trim().toLowerCase()
+            const courseDepartmentIdentifiers = getCourseDepartmentIdentifiers(course);
+            return Array.from(selectedMaterialDepartmentIdentifiers).some((identifier) =>
+                courseDepartmentIdentifiers.has(identifier)
             );
         })
         : [];
-    const availableMaterialCourses =
-        matDepartmentId && matchingMaterialCourses.length === 0
-            ? courses
-            : matchingMaterialCourses;
+    const availableMaterialCourses = matchingMaterialCourses;
 
     const notify = (msg: string) => {
         setStatusMsg(msg);
@@ -315,8 +342,16 @@ export default function AdminDashboardPage() {
             setMaterialError("Select a department.");
             return;
         }
-        if (!matCourseId || !matTitle.trim()) {
-            setMaterialError("Select a course and enter a material title.");
+        if (matchingMaterialCourses.length === 0) {
+            setMaterialError("No courses are registered under this department.");
+            return;
+        }
+        if (!matCourseId || !matchingMaterialCourses.some((course) => course.id === matCourseId)) {
+            setMaterialError("Select a course registered under the selected department.");
+            return;
+        }
+        if (!matTitle.trim()) {
+            setMaterialError("Enter a material title.");
             return;
         }
         if (materialSource === "file" && !matFile) {
@@ -833,7 +868,7 @@ export default function AdminDashboardPage() {
                                         {!matDepartmentId
                                             ? "Select a department first"
                                             : availableMaterialCourses.length === 0
-                                                ? "No courses available"
+                                                ? "No courses registered under this department"
                                                 : "Select Course"}
                                     </option>
                                     {availableMaterialCourses.map((c) => (
@@ -1009,16 +1044,24 @@ export default function AdminDashboardPage() {
                                                     const materialCourse = courses.find(
                                                         (course) => course.id === mat.courseId
                                                     );
-                                                    const courseDepartment = materialCourse?.departmentId
-                                                        .trim()
-                                                        .toLowerCase();
+                                                    const courseDepartmentIdentifiers =
+                                                        materialCourse
+                                                            ? getCourseDepartmentIdentifiers(materialCourse)
+                                                            : new Set<string>();
                                                     const materialDepartment = departments.find(
                                                         (department) =>
-                                                            department.id.toLowerCase() === courseDepartment ||
-                                                            department.name.trim().toLowerCase() === courseDepartment
+                                                            Array.from(
+                                                                getDepartmentIdentifiers(department)
+                                                            ).some((identifier) =>
+                                                                courseDepartmentIdentifiers.has(identifier)
+                                                            )
                                                     );
                                                     setEditingMatId(mat.id);
-                                                    setMatDepartmentId(materialDepartment?.id || "");
+                                                    setMatDepartmentId(
+                                                        materialDepartment?.id ||
+                                                            materialDepartment?._id ||
+                                                            ""
+                                                    );
                                                     setMatCourseId(mat.courseId);
                                                     setMatTitle(mat.title);
                                                     setMatFileUrl(mat.fileUrl);

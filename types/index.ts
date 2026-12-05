@@ -13,14 +13,23 @@ export interface User {
 
 export interface Department {
     id: string;
+    _id?: string;
     name: string;
     code?: string;
     description?: string;
 }
 
+export interface CourseDepartmentReference {
+    _id?: string;
+    id?: string;
+    name?: string;
+}
+
 export interface Course {
     id: string;
     departmentId: string;
+    departmentName?: string;
+    department?: string | CourseDepartmentReference;
     title: string;
     code: string;
     description?: string;

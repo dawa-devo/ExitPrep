@@ -125,7 +125,8 @@ export default function AdminDashboardPage() {
 
     // Material form state (upload / replace)
     const [editingMatId, setEditingMatId] = useState<string | null>(null);
-    const [matCourseId, setMatCourseId] = useState("c1");
+    const [matDepartmentId, setMatDepartmentId] = useState("");
+    const [matCourseId, setMatCourseId] = useState("");
     const [matTitle, setMatTitle] = useState("");
     const [matFileUrl, setMatFileUrl] = useState("");
     const [materialSource, setMaterialSource] = useState<"file" | "url">("file");
@@ -166,14 +167,7 @@ export default function AdminDashboardPage() {
                     api.get<User[]>("/admin/users"),
                 ]);
                 if (Array.isArray(deptRes.data) && deptRes.data.length > 0) setDepartments(deptRes.data);
-                if (Array.isArray(courseRes.data)) {
-                    setCourses(courseRes.data);
-                    setMatCourseId((current) =>
-                        courseRes.data.some((course) => course.id === current)
-                            ? current
-                            : courseRes.data[0]?.id || ""
-                    );
-                }
+                if (Array.isArray(courseRes.data)) setCourses(courseRes.data);
                 if (Array.isArray(matRes.data)) setMaterials(matRes.data);
                 if (Array.isArray(qRes.data) && qRes.data.length > 0) setQuestions(qRes.data);
                 if (Array.isArray(userRes.data) && userRes.data.length > 0) setUsers(userRes.data);
@@ -184,6 +178,23 @@ export default function AdminDashboardPage() {
 
         loadAdminData();
     }, []);
+
+    const selectedMaterialDepartment = departments.find(
+        (department) => department.id === matDepartmentId
+    );
+    const matchingMaterialCourses = matDepartmentId
+        ? courses.filter((course) => {
+            const courseDepartment = course.departmentId.trim().toLowerCase();
+            return (
+                courseDepartment === matDepartmentId.trim().toLowerCase() ||
+                courseDepartment === selectedMaterialDepartment?.name.trim().toLowerCase()
+            );
+        })
+        : [];
+    const availableMaterialCourses =
+        matDepartmentId && matchingMaterialCourses.length === 0
+            ? courses
+            : matchingMaterialCourses;
 
     const notify = (msg: string) => {
         setStatusMsg(msg);
@@ -300,6 +311,10 @@ export default function AdminDashboardPage() {
     const handleSaveMaterial = async (e: React.FormEvent) => {
         e.preventDefault();
         setMaterialError("");
+        if (!matDepartmentId) {
+            setMaterialError("Select a department.");
+            return;
+        }
         if (!matCourseId || !matTitle.trim()) {
             setMaterialError("Select a course and enter a material title.");
             return;
@@ -316,14 +331,21 @@ export default function AdminDashboardPage() {
         setSavingMaterial(true);
         setUploadProgress(0);
         try {
-            let payload: FormData | { courseId: string; title: string; fileUrl: string };
+            let payload: FormData | {
+                courseId: string;
+                departmentId: string;
+                title: string;
+                fileUrl: string;
+            };
             if (materialSource === "file" && matFile) {
                 payload = new FormData();
+                payload.append("departmentId", matDepartmentId);
                 payload.append("courseId", matCourseId);
                 payload.append("title", matTitle.trim());
                 payload.append("file", matFile);
             } else {
                 payload = {
+                    departmentId: matDepartmentId,
                     courseId: matCourseId,
                     title: matTitle.trim(),
                     fileUrl: matFileUrl.trim(),
@@ -362,6 +384,8 @@ export default function AdminDashboardPage() {
 
     const resetMaterialForm = () => {
         setEditingMatId(null);
+        setMatDepartmentId("");
+        setMatCourseId("");
         setMatTitle("");
         setMatFileUrl("");
         setMatFile(null);
@@ -768,14 +792,51 @@ export default function AdminDashboardPage() {
                                 <h2 className="text-lg font-bold text-slate-900">
                                     {editingMatId ? "Replace PDF Material" : "Upload PDF Material"}
                                 </h2>
+                                <label
+                                    htmlFor="materialDepartment"
+                                    className="block text-sm font-medium text-slate-700"
+                                >
+                                    Department
+                                </label>
                                 <select
+                                    id="materialDepartment"
+                                    required
+                                    value={matDepartmentId}
+                                    onChange={(event) => {
+                                        setMatDepartmentId(event.target.value);
+                                        setMatCourseId("");
+                                    }}
+                                    className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl bg-white"
+                                >
+                                    <option value="" disabled>Select Department</option>
+                                    {departments.map((department) => (
+                                        <option key={department.id} value={department.id}>
+                                            {department.name}
+                                        </option>
+                                    ))}
+                                </select>
+                                <label
+                                    htmlFor="materialCourse"
+                                    className="block text-sm font-medium text-slate-700"
+                                >
+                                    Course
+                                </label>
+                                <select
+                                    id="materialCourse"
                                     required
                                     value={matCourseId}
                                     onChange={(e) => setMatCourseId(e.target.value)}
+                                    disabled={!matDepartmentId || availableMaterialCourses.length === 0}
                                     className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl bg-white"
                                 >
-                                    {courses.length === 0 && <option value="">No courses available</option>}
-                                    {courses.map((c) => (
+                                    <option value="" disabled>
+                                        {!matDepartmentId
+                                            ? "Select a department first"
+                                            : availableMaterialCourses.length === 0
+                                                ? "No courses available"
+                                                : "Select Course"}
+                                    </option>
+                                    {availableMaterialCourses.map((c) => (
                                         <option key={c.id} value={c.id}>
                                             {c.code} — {c.title}
                                         </option>
@@ -880,7 +941,7 @@ export default function AdminDashboardPage() {
                                 )}
                                 <button
                                     type="submit"
-                                    disabled={savingMaterial || courses.length === 0}
+                                    disabled={savingMaterial || !matDepartmentId || availableMaterialCourses.length === 0}
                                     className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-400 text-white text-sm font-semibold cursor-pointer"
                                 >
                                     {savingMaterial ? (
@@ -945,7 +1006,19 @@ export default function AdminDashboardPage() {
                                             <button
                                                 type="button"
                                                 onClick={() => {
+                                                    const materialCourse = courses.find(
+                                                        (course) => course.id === mat.courseId
+                                                    );
+                                                    const courseDepartment = materialCourse?.departmentId
+                                                        .trim()
+                                                        .toLowerCase();
+                                                    const materialDepartment = departments.find(
+                                                        (department) =>
+                                                            department.id.toLowerCase() === courseDepartment ||
+                                                            department.name.trim().toLowerCase() === courseDepartment
+                                                    );
                                                     setEditingMatId(mat.id);
+                                                    setMatDepartmentId(materialDepartment?.id || "");
                                                     setMatCourseId(mat.courseId);
                                                     setMatTitle(mat.title);
                                                     setMatFileUrl(mat.fileUrl);

@@ -9,6 +9,8 @@ const userSchema = new mongoose.Schema(
         departmentId: { type: String, default: "" },
         role: { type: String, enum: ["student", "admin"], default: "student" },
         isActive: { type: Boolean, default: true },
+        resetPasswordToken: { type: String, default: null },
+        resetPasswordExpires: { type: Date, default: null },
     },
     { timestamps: true }
 );

@@ -84,8 +84,8 @@ function getMaterialFileUrl(req, fileName) {
     return `${req.protocol}://${req.get("host")}/uploads/materials/${fileName}`;
 }
 
-// Departments (read for authenticated users, CRUD for admin)
-router.get("/departments", requireAuth, async (req, res) => {
+// Department names are public so new users can choose one during registration.
+router.get("/departments", async (req, res) => {
     const list = await Department.find().sort({ name: 1 });
     res.json(list.map((d) => ({ ...d.toObject(), id: d._id.toString() })));
 });

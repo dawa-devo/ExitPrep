@@ -192,7 +192,17 @@ export default function AdminDashboardPage() {
                     api.get<Question[]>("/exams/questions"),
                     api.get<User[]>("/admin/users"),
                 ]);
-                if (Array.isArray(deptRes.data) && deptRes.data.length > 0) setDepartments(deptRes.data);
+                if (Array.isArray(deptRes.data) && deptRes.data.length > 0) {
+                    setDepartments(deptRes.data);
+                    setCourseDeptId((current) =>
+                        deptRes.data.some(
+                            (department) =>
+                                (department.id || department._id || "") === current
+                        )
+                            ? current
+                            : deptRes.data[0].id || deptRes.data[0]._id || ""
+                    );
+                }
                 if (Array.isArray(courseRes.data)) setCourses(courseRes.data);
                 if (Array.isArray(matRes.data)) setMaterials(matRes.data);
                 if (Array.isArray(qRes.data) && qRes.data.length > 0) setQuestions(qRes.data);
@@ -294,15 +304,40 @@ export default function AdminDashboardPage() {
             await api.put(`/courses/${editingCourseId}`, updated).catch(() => { });
             notify("Course updated.");
         } else {
-            const created: Course = {
-                id: `course-${Date.now()}`,
-                departmentId: courseDeptId,
-                code: courseCode.trim(),
-                title: courseTitle.trim(),
-            };
-            setCourses((prev) => [...prev, created]);
-            await api.post("/courses", created).catch(() => { });
-            notify("Course created.");
+            const selectedDepartment = departments.find(
+                (department) =>
+                    (department.id || department._id || "") === courseDeptId
+            );
+            if (!selectedDepartment) {
+                notify("Select a valid department for this course.");
+                return;
+            }
+
+            try {
+                const response = await api.post<Course>("/courses", {
+                    departmentId: courseDeptId,
+                    code: courseCode.trim(),
+                    title: courseTitle.trim(),
+                });
+                if (!response.data?.id) {
+                    throw new Error("The server returned an invalid course.");
+                }
+
+                const created: Course = {
+                    ...response.data,
+                    departmentId: response.data.departmentId || courseDeptId,
+                    departmentName:
+                        response.data.departmentName || selectedDepartment.name,
+                };
+                setCourses((prev) => [
+                    ...prev.filter((course) => course.id !== created.id),
+                    created,
+                ]);
+                notify("Course created.");
+            } catch (error) {
+                notify(getErrorMessage(error, "Failed to create course."));
+                return;
+            }
         }
 
         setEditingCourseId(null);
@@ -739,12 +774,14 @@ export default function AdminDashboardPage() {
                                     {editingCourseId ? "Edit Course" : "Add Course"}
                                 </h2>
                                 <select
+                                    required
                                     value={courseDeptId}
                                     onChange={(e) => setCourseDeptId(e.target.value)}
                                     className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl bg-white"
                                 >
+                                    <option value="" disabled>Select Department</option>
                                     {departments.map((d) => (
-                                        <option key={d.id} value={d.id}>
+                                        <option key={d.id} value={d.id || d._id}>
                                             {d.name}
                                         </option>
                                     ))}

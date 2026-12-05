@@ -158,6 +158,14 @@ export default function LoginPage() {
                   className="w-full pl-10 pr-3.5 py-2.5 text-sm text-slate-900 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 />
               </div>
+              <div className="mt-1 text-right">
+                <Link
+                  href="/forgot-password"
+                  className="inline-flex min-h-11 items-center font-medium text-blue-600 hover:text-blue-700 hover:underline"
+                >
+                  Forgot password?
+                </Link>
+              </div>
             </div>
 
             <button

@@ -8,7 +8,11 @@ const isPublicRoute = (pathname: string) =>
     pathname === "/login" ||
     pathname.startsWith("/login/") ||
     pathname === "/register" ||
-    pathname.startsWith("/register/");
+    pathname.startsWith("/register/") ||
+    pathname === "/forgot-password" ||
+    pathname.startsWith("/forgot-password/") ||
+    pathname === "/reset-password" ||
+    pathname.startsWith("/reset-password/");
 
 export const api = axios.create({
     baseURL: API_BASE_URL,
